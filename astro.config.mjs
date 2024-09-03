@@ -16,6 +16,18 @@ export default defineConfig({
       autogenerate: {
         directory: 'ai'
       }
+    },
+    {
+      label: 'Instalaciones',
+      autogenerate: {
+        directory: 'instalaciones'
+      }
+    },
+    {
+      label: 'Linux',
+      autogenerate: {
+        directory: 'linux'
+      }
     }
     ]
   })]

@@ -1,0 +1,44 @@
+---
+title: Relativo a Android
+description: Instalación Android
+---
+
+## Instalación Android en Pop OS
+
+```bash
+sudo apt install openjdk-21-jdk
+sudo apt install libc6 libncurses5 libstdc++6 zlib1g libglu1-mesa
+```
+
+Añadiendo ppa repository: 
+
+```bash
+sudo add-apt-repository ppa:maarten-fonville/android-studio
+sudo apt update
+```
+
+Instalando Android Studio
+
+```bash
+sudo apt install android-studio
+sudo apt install sdkmanager
+cd /opt
+sudo chown goviedo .
+```
+
+Validaciones
+
+```bash
+apt-cache policy android-studio
+```
+
+Ubicacion del binario: 
+
+```bash
+cd /opt/android-studio-2024.1.1/android-studio/bin
+./studio.sh
+```
+
+## Links
+
+- [Instalacion de Android Studio en PopOS](https://thelinuxcode.com/install-android-studio-pop-os/)

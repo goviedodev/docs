@@ -1,0 +1,44 @@
+---
+title: PICOM Animations
+description: Como configurar picom con animaciones
+---
+
+1. Clonar el repositorio
+1. Seguir las indicaciones de git para las dependencias
+
+Luego entrar al directorio y tipear lo siguiente:
+
+```bash
+git submodule update --init --recursive
+meson setup --buildtype=release . build
+ninja -C build
+```
+
+## Ramas
+
+Si vemos las ramas, hay una rama que se llama 
+
+* simpleanims (git branch -r) 
+
+que es la que tiene un archivo llamado picom.sample.conf. Este ejemplo permite ver realmente picom en accion.
+
+### picom.sample.conf
+
+El archivo de ejemplo, como dije es bueno sacarlo de simpleanims y copiarlo a ~/.config/picom/picom.conf
+
+## Comando
+
+Una vez que compilamos y ubicamos el ejecutable, es buena idea colocarlo en /usr/local/bin
+
+Luego ejecutamos el siguiente comando
+
+```bash
+picom -b --config ~/.config/picom/picom.conf
+```
+
+Podria colocarse como un alias en .bash_aliases
+
+## Links
+
+- [Link al github](https://github.com/fdev31/picom/tree/animation-pr?tab=readme-ov-file)
+- [Video de configuracion de un Indio](https://www.youtube.com/watch?v=aCPvfyZdOso)
