@@ -28,6 +28,12 @@ export default defineConfig({
       autogenerate: {
         directory: 'linux'
       }
+    },
+    {
+      label: 'Programacion',
+      autogenerate: {
+        directory: 'programacion'
+      }
     }
     ]
   })]
