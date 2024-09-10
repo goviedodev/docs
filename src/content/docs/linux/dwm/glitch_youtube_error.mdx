@@ -1,0 +1,37 @@
+---
+title: Crash DWM Youtube
+description: Esto es un intento de corregir un crash al ver videos de Youtube por dwm
+---
+
+## Introduccion
+
+Cuando se ven videos de youtube, dwm se cae, es posible que existan unos problemas con los simbolos de graficos
+animados o emojis en la barra del titulo.
+
+Entonces, lo que se propone es corregirlo agregando un control en el metodo xerror de dwm.c
+
+```bash
+--- a/dwm.c
++++ b/dwm.c
+_AT_@ -2081,6 +2081,13 @@ wintomon(Window w)
+ int
+  xerror(Display *dpy, XErrorEvent *ee)
+   {
+     + /* FIXME: avoid crashing because of big glyphs (emojis) that dont fit
+     + * title bar */
+     + int opcode, event, error;
+     + if (XQueryExtension(dpy, "RENDER", &opcode, &event, &error)
+     + || (ee->request_code == opcode && ee->error_code == BadLength))
+     + return 0;
+     +
+     if (ee->error_code == BadWindow
+     || (ee->request_code == X_SetInputFocus && ee->error_code == BadMatch)
+     || (ee->request_code == X_PolyText8 && ee->error_code == BadDrawable)
+```
+
+Se agregan las lineas que tienen el simobolo +
+
+# Links
+
+https://lists.suckless.org/dev/1802/32534.html
+
