@@ -34,6 +34,12 @@ export default defineConfig({
       autogenerate: {
         directory: 'lenguajes'
       }
+    },
+    {
+      label: 'Arquitectura',
+      autogenerate: {
+        directory: 'arquitectura'
+      }
     }
     ]
   })]
