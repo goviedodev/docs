@@ -1,0 +1,53 @@
+---
+title: Affine. Documentador Diagramador
+description: Instalación Android
+---
+
+# Componentes
+
+Este dispone de los siguientes componenentes
+
+* redis
+* postgres
+
+
+# Generando respaldos
+
+Primero nos tenemos que quedar en un directorio donde alojaremos nuestros archivos.
+
+## Postgres
+
+```bash
+docker exec -it affine_postgres /bin/bash
+```
+
+```
+pg_dump -U affine -d affine -f backup.sql
+```
+
+```bash
+docker cp affine_postgres:/backup.sql .
+```
+
+## Redis
+
+```bash
+docker exec -it affine_redis /bin/bash
+```
+
+```bash
+cd /data
+redis-cli SAVE
+```
+
+```bash
+docker cp affine_redis:/data/dump.rdb .
+```
+
+Respaldamos al carpeta completa (en realidad no tengo idea si es necesario)
+
+```bash
+tar -acvzf affine.tar.gz --exclude='.git' --exclude='node_modules' AFFiNE/
+```
+
+Luego subimos todo a una nube como Google Drive o donde se tenga un respaldo

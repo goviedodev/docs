@@ -41,6 +41,13 @@ export default defineConfig({
         directory: 'arquitectura'
       }
     }
+    ,
+    {
+      label: 'Docker',
+      autogenerate: {
+        directory: 'docker'
+      }
+    }
     ]
   })]
 });
