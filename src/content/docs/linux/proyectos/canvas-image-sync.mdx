@@ -1,0 +1,219 @@
+---
+title: Canvas Image Sync Service
+description: Sistema automatizado de sincronizacion de imagenes en tiempo real para plataformas web
+---
+
+## Descripcion General
+
+**Canvas Image Sync Service** es un servicio de transferencia de archivos automatizado desarrollado en Bash que monitorea una carpeta local y sincroniza nuevas imagenes a un servidor web remoto mediante SSH/SCP. El servicio opera como un daemon de sistema, proporcionando:
+
+- **Sincronizacion en tiempo real** — Deteccion inmediata de nuevos archivos mediante inotifywait
+- **Transferencia segura** — Comunicacao via SSH con claves de autenticacion
+- **Logging detallado** — Registro completo de operaciones para auditoria
+- **Resiliencia** — Reinicio automatico ante fallos y verificacion de integridad de archivos
+
+## Arquitectura
+
+```
+Carpeta Local                    Servidor Remoto
+/home/goviedo/            SCP    ai-canvas-web
+Documents/canvas         ──────► asus:/home/goviedo/
+                              servicios/
+          ▲                    ai-canvas-web/
+          │                    assets/
+          │
+┌─────────┴────────┐
+│ Daemon de Sistema │
+│ (systemd)        │
+│ - Monitoreo      │
+│ - Reinicio auto  │
+│ - Logging        │
+└──────────────────┘
+```
+
+### Componentes
+
+| Componente | Descripcion |
+|------------|-------------|
+| `image-sync.sh` | Script principal de monitoreo y transferencia |
+| `canvas-image-sync.service` | Definicion del servicio systemd |
+| `sync.log` | Archivo de logs de operacion |
+
+## Especificaciones Tecnicas
+
+### Requisitos del Sistema
+
+| Requisito | Valor |
+|-----------|-------|
+| Sistema operativo | Linux (Debian/Ubuntu) |
+| Dependencias | `inotify-tools`, `openssh-client` |
+| Shell | Bash 4.0+ |
+| Permisos | Usuario con acceso SSH al servidor remoto |
+
+### Formatos de Imagen Soportados
+
+```
+.jpg | .jpeg | .png | .gif | .webp | .bmp | .svg | .ico | .tiff
+```
+
+### Parametros de Configuracion
+
+| Variable | Descripcion | Valor por defecto |
+|----------|-------------|-------------------|
+| `CARPETA_ORIGEN` | Directorio local a monitorear | `/home/goviedo/Documents/canvas` |
+| `CARPETA_DESTINO` | Ruta remota de destino | `goviedo@asus:/home/goviedo/servicios/ai-canvas-web/assets` |
+| `SSH_KEY` | Ruta a clave SSH privada | `~/.ssh/id_asus` |
+| `LOG_FILE` | Archivo de logs | `/home/goviedo/Documents/canvas/sync.log` |
+
+## Instalacion
+
+### Paso 1: Verificar Dependencias
+
+```bash
+# Instalar dependencias (Debian/Ubuntu)
+sudo apt update && sudo apt install inotify-tools openssh-client
+
+# Verificar instalacion
+which inotifywait
+```
+
+### Paso 2: Configurar Acceso SSH
+
+```bash
+# Generar clave SSH si no existe
+ssh-keygen -t ed25519 -C "canvas-sync"
+
+# Copiar clave al servidor remoto
+ssh-copy-id -i ~/.ssh/id_asus.pub goviedo@asus
+```
+
+### Paso 3: Instalar el Servicio
+
+```bash
+# Copiar archivos del servicio
+sudo cp /home/goviedo/Documents/canvas/canvas-image-sync.service \
+       /etc/systemd/system/
+
+# Recargar daemon de systemd
+sudo systemctl daemon-reload
+
+# Habilitar inicio automatico
+sudo systemctl enable canvas-image-sync
+
+# Iniciar el servicio
+sudo systemctl start canvas-image-sync
+```
+
+### Paso 4: Verificar Operacion
+
+```bash
+# Verificar estado del servicio
+sudo systemctl status canvas-image-sync
+
+# Revisar logs en tiempo real
+journalctl -u canvas-image-sync -f
+
+# O revisar el log directamente
+tail -f /home/goviedo/Documents/canvas/sync.log
+```
+
+## Operacion Manual (Alternativa)
+
+Si prefieres ejecutar sin servicio systemd:
+
+```bash
+# Ejecutar en primer plano
+/home/goviedo/Documents/canvas/image-sync.sh &
+
+# O verificar manualmente copiando un archivo
+scp -i ~/.ssh/id_asus /ruta/archivo.jpg \
+    goviedo@asus:/home/goviedo/servicios/ai-canvas-web/assets/
+```
+
+## Monitoreo y Diagnostico
+
+### Ver Logs de Sincronizacion
+
+```bash
+# Ver ultimos registros
+cat /home/goviedo/Documents/canvas/sync.log
+
+# Filtrar por tipo de evento
+grep "ERROR" /home/goviedo/Documents/canvas/sync.log
+grep "Exito" /home/goviedo/Documents/canvas/sync.log
+```
+
+### Comandos de Servicio
+
+```bash
+# Reiniciar servicio
+sudo systemctl restart canvas-image-sync
+
+# Detener servicio
+sudo systemctl stop canvas-image-sync
+
+# Verificar estado
+sudo systemctl status canvas-image-sync
+```
+
+## Seguridad
+
+### Mejores Practicas Implementadas
+
+1. **Autenticacion por clave SSH** — Sin contrasenas en texto plano
+2. **Principio de menor privilegio** — Servicio ejecuta con usuario dedicado
+3. **Rutas restringidas** — Solo acceso a carpetas especificas
+4. **NoNewPrivileges** — Previene escalacion de privilegios
+5. **PrivateTmp** — Aislamiento de archivos temporales
+
+### Recomendaciones Adicionales
+
+```bash
+# Restringir permisos de claves SSH
+chmod 600 ~/.ssh/id_asus
+
+# Limitar comandos SSH permitidos en servidor
+# (configurar en /etc/ssh/sshd_config)
+Match User goviedo
+    AllowAgentForwarding no
+    AllowTcpForwarding no
+```
+
+## Solucion de Problemas
+
+### El servicio no inicia
+
+```bash
+# Verificar sintaxis del script
+bash -n /home/goviedo/Documents/canvas/image-sync.sh
+
+# Revisar errores de systemd
+journalctl -u canvas-image-sync --no-pager -l
+```
+
+### Error de conexion SSH
+
+```bash
+# Verificar conectividad
+ssh -i ~/.ssh/id_asus goviedo@asus echo "Conexion OK"
+
+# Verificar fingerprints
+ssh-keyscan -H asus >> ~/.ssh/known_hosts
+```
+
+### Archivo no se sincroniza
+
+1. Verificar que el archivo tiene extension valida
+2. Confirmar que el archivo no esta vacio
+3. Revisar permisos de escritura en carpeta destino
+4. Consultar logs para mensaje de error especifico
+
+## Registro de Cambios
+
+| Version | Fecha | Descripcion |
+|---------|-------|-------------|
+| 1.0.0 | 2026-04-22 | Version inicial del servicio |
+
+## Links
+
+- [Repositorio del Proyecto](#)
