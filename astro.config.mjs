@@ -12,6 +12,9 @@ export default defineConfig({
         ],
         footerText: 'Engineering Ledger — Gonzalo Oviedo',
       })],
+      customCss: [
+        './src/styles/sidebar-indent.css',
+      ],
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/goviedo' },
       ],

@@ -1,0 +1,30 @@
+/* Fix sidebar indentation for starlight-theme-black */
+
+/* First-level nested items (children of AI, Linux, etc.) */
+.container-group-link {
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--sl-color-gray-5);
+}
+
+/* Second-level nesting (children of DWM, Flutter, Proyectos, Tips) */
+.container-group-link .container-group-link {
+  padding-left: 0.75rem;
+  margin-left: 0.25rem;
+}
+
+/* Adjust entry-link padding inside nested groups */
+.container-group-link .entry-link {
+  padding-left: 0.5rem;
+}
+
+/* Make group titles stand out from leaf links */
+.entry-title {
+  color: var(--sl-color-white);
+  letter-spacing: 0.02em;
+}
+
+/* Sub-group titles (DWM, Flutter, etc.) slightly muted */
+.container-group-link .entry-title {
+  color: var(--sl-color-gray-1);
+  font-size: 0.8125rem;
+}
