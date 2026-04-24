@@ -1,0 +1,133 @@
+---
+const modules = [
+  {
+    title: "Inteligencia Artificial",
+    description: "Agent Zero, Aider, Fabric, Ollama local y orquestación con n8n.",
+    icon: "🧠",
+    count: "09",
+    href: "/ai/agent-zero/",
+  },
+  {
+    title: "Linux & DWM",
+    description: "Configuración de dwm, picom, chadwm, scripts bash y tips.",
+    icon: "🖥️",
+    count: "12",
+    href: "/linux/dwm/configuracion/",
+  },
+  {
+    title: "Arquitectura",
+    description: "Sistemas distribuidos, microservicios y casos de estudio.",
+    icon: "🏗️",
+    count: "01",
+    href: "/arquitectura/caso-doordash-microservices/",
+  },
+  {
+    title: "Lenguajes",
+    description: "JavaScript, Flutter, Dart y Google Maps API.",
+    icon: "⚡",
+    count: "05",
+    href: "/lenguajes/flutter/apuntes/",
+  },
+  {
+    title: "Docker",
+    description: "BookStack, Affine y servicios autohospedados.",
+    icon: "🐳",
+    count: "02",
+    href: "/docker/bookstack/",
+  },
+  {
+    title: "Instalaciones",
+    description: "Guías de configuración de herramientas y entornos.",
+    icon: "⚙️",
+    count: "01",
+    href: "/instalaciones/android/",
+  },
+];
+---
+
+<div class="knowledge-grid">
+  {
+    modules.map((mod) => (
+      <a href={mod.href} class="knowledge-card">
+        <div class="card-header">
+          <span class="card-icon">{mod.icon}</span>
+          <span class="card-count">{mod.count} docs</span>
+        </div>
+        <h3 class="card-title">{mod.title}</h3>
+        <p class="card-desc">{mod.description}</p>
+      </a>
+    ))
+  }
+</div>
+
+<style>
+  .knowledge-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .knowledge-card {
+    display: block;
+    padding: 1.25rem;
+    border: 1px solid var(--sl-color-gray-5, #27272a);
+    border-radius: 0.75rem;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    border-left: 3px solid var(--sl-color-accent, #3b82f6);
+  }
+
+  .knowledge-card:hover {
+    background: var(--sl-color-gray-6, #18181b);
+    border-color: var(--sl-color-accent, #3b82f6);
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .card-icon {
+    font-size: 1.5rem;
+  }
+
+  .card-count {
+    font-family: var(--sl-font-mono, monospace);
+    font-size: 0.7rem;
+    color: var(--sl-color-gray-3, #71717a);
+    background: var(--sl-color-gray-5, #27272a);
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    letter-spacing: 0.05em;
+  }
+
+  .knowledge-card:hover .card-count {
+    color: var(--sl-color-accent, #3b82f6);
+  }
+
+  .card-title {
+    color: var(--sl-color-gray-1, #e4e4e7);
+    font-weight: 700;
+    font-size: 1rem;
+    margin: 0;
+    transition: color 0.2s;
+  }
+
+  .knowledge-card:hover .card-title {
+    color: var(--sl-color-accent, #3b82f6);
+  }
+
+  .card-desc {
+    color: var(--sl-color-gray-3, #a1a1aa);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    margin-top: 0.25rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+</style>

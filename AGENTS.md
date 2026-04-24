@@ -5,6 +5,106 @@ description: Documentación de agentes y herramientas de inteligencia artificial
 
 # Agentes de IA
 
+## Stack Tecnológico del Sitio
+
+Este sitio usa **Astro 6.1 + Starlight 0.38** con el tema **starlight-theme-black** (inspirado en shadcn).
+
+### Versiones Actuales
+
+| Paquete | Versión |
+|---------|---------|
+| astro | 6.1.9 |
+| @astrojs/starlight | 0.38.4 |
+| starlight-theme-black | 0.6.0 |
+| sharp | 0.34.x |
+| @fontsource/geist-sans | latest |
+| @fontsource/geist-mono | latest |
+
+> ⚠️ Se eliminó `@astrojs/tailwind` — Starlight + tema Black manejan todo el CSS vía variables y cascade layers.
+
+### Referencias de Framework
+
+- **Astro**: [https://docs.astro.build/](https://docs.astro.build/) — Framework principal
+- **Astro 6 Migration**: [https://docs.astro.build/en/guides/upgrade-to/v6/](https://docs.astro.build/en/guides/upgrade-to/v6/) — Guía de migración
+- **Starlight**: [https://starlight.astro.build/](https://starlight.astro.build/) — Generador de docs
+- **Starlight Sidebar**: [https://starlight.astro.build/guides/sidebar/](https://starlight.astro.build/guides/sidebar/) — Config de sidebar con `link` (NO `href`)
+- **Starlight CSS**: [https://starlight.astro.build/guides/css-and-tailwind/](https://starlight.astro.build/guides/css-and-tailwind/) — Custom CSS y Tailwind
+- **Starlight Overrides**: [https://starlight.astro.build/reference/overrides/](https://starlight.astro.build/reference/overrides/) — Componentes override
+- **Starlight Themes**: [https://starlight.astro.build/resources/themes/](https://starlight.astro.build/resources/themes/) — Temas comunitarios
+- **starlight-theme-black**: [https://starlight-theme-black.vercel.app/](https://starlight-theme-black.vercel.app/) — Tema actual (shadcn-style)
+
+### Estructura del Proyecto
+
+```
+src/
+├── components/              # Componentes Astro personalizados
+│   └── KnowledgeGrid.astro   # Grid de categorías en homepage
+├── content/
+│   └── docs/                 # Contenido MDX (Starlight)
+│       ├── index.mdx         # Homepage (template: splash)
+│       ├── ai/               # 9 documentos
+│       ├── linux/            # 12 documentos (dwm, bash, fonts, leftwm, proyectos, tips)
+│       ├── lenguajes/        # 6 documentos (flutter, general, google-maps, javascript)
+│       ├── arquitectura/     # 1 documento
+│       ├── docker/           # 2 documentos
+│       └── instalaciones/    # 1 documento
+├── content.config.ts         # Config de colecciones (Astro 6+)
+└── (NO crear pages/)         # Starlight genera las páginas automáticamente
+```
+
+### Reglas Importantes
+
+1. **NO crear `src/pages/index.astro`** — Rompe el routing de Starlight (elimina sidebar, nav, search, theming)
+2. **Homepage** → Editar `src/content/docs/index.mdx` con `template: splash`
+3. **Componentes custom** → Importar en MDX con `import Component from '../../components/...'`
+4. **CSS custom** → Usar `customCss` en `astro.config.mjs` o scoped `<style>` en componentes Astro
+5. **Tailwind eliminado** — `@astrojs/tailwind` no es compatible con Astro 6. El tema Black usa Geist fonts + CSS variables
+6. **Content config** → Astro 6 usa `src/content.config.ts` con `loader: glob()` (NO `src/content/config.ts` legacy)
+7. **Sidebar items** → Usar `link` (NO `href`). Starlight 0.33+ cambió la sintaxis
+8. **Social links** → Array de objetos `{ icon, label, href }` (NO objeto plano como antes)
+9. **starlight-theme-black** → Requiere objeto config, aunque sea vacío `{}`
+10. **Archivos MDX** → Usar trailing slash en links (`/ai/agent-zero/` no `/ai/agent-zero`)
+11. **`programacion/`** → Eliminado. `javascript.mdx` movido a `lenguajes/javascript/javascript.mdx`
+
+### Sidebar (Jerarquía Actual)
+
+```
+├── AI
+│   ├── Agent Zero, Agents Docker, Aider, Fabric
+│   ├── Herramientas, Llama3 RAG, n8n
+│   └── Podcast AI, Canvas
+├── Linux
+│   ├── DWM → Configuración, chadwm, Picom, Crash Youtube
+│   ├── LeftWM, Bash Herramientas, Fuentes
+│   ├── Proyectos → SSH Config, Crear Clave SSH, Canvas Image Sync
+│   └── Tips → SSH sin clave, Super → Caps
+├── Lenguajes
+│   ├── Flutter → Apuntes, Transbank
+│   ├── General, Google Maps, Javascript
+├── Arquitectura → Caso DoorDash
+├── Docker → BookStack, Affine
+└── Instalaciones → Android
+```
+
+### Variables CSS de Starlight (usadas en componentes custom)
+
+```css
+:root {
+  --sl-color-white / --sl-color-black
+  --sl-color-gray-1..6     /* escalas de grises */
+  --sl-color-accent        /* color primario */
+  --sl-color-accent-low/high
+  --sl-font                /* Geist Sans (via tema Black) */
+  --sl-font-mono           /* Geist Mono (via tema Black) */
+  --sl-text-xs..6xl
+  --sl-content-width: 50rem;
+}
+```
+
+Ver todas las variables en: `node_modules/@astrojs/starlight/style/props.css`
+
+---
+
 Documentación de los agentes y herramientas de inteligencia artificial configurados en este proyecto.
 
 ## Índice
@@ -45,7 +145,7 @@ Herramienta de pair programming con LLMs para editar código en repositorios git
 ### Características
 
 - Pair programming con LLMs
--Trabajo con repositorios git existentes o nuevos
+- Trabajo con repositorios git existentes o nuevos
 - Compatible con GPT-4o y Claude 3.5 Sonnet
 - Se conecta a casi cualquier LLM
 
@@ -164,7 +264,7 @@ docker exec -it ollama ollama run llama3
 
 ### Links
 
-- [Ollama por Pelado Nerd](https://www.youtube.com/watch?v=OmLKfDoAfyM&ab_channel=PeladoNerd)
+- [Ollama por Pelao Nerd](https://www.youtube.com/watch?v=OmLKfDoAfyM&ab_channel=PeladoNerd)
 - [Video RAG con Llama3](https://www.youtube.com/watch?v=u5Vcrwpzoz8)
 
 ---
@@ -189,7 +289,7 @@ Permite comparar LLMs y sus respuestas para ver cuál se comporta mejor.
 Herramienta de Google para generar podcast de textos.
 
 - Permite tomar un texto y generar una discusión simulando a 2 personas
---url: https://notebooklm.google.com/notebook/7c08f2a2-62d3-432c-bc21-c5225dbd6b0b
+- **URL**: https://notebooklm.google.com/notebook/7c08f2a2-62d3-432c-bc21-c5225dbd6b0b
 
 ---
 
