@@ -79,6 +79,7 @@ export default defineConfig({
             label: 'Elixir',
             items: [
               { label: 'Token Cache', link: '/lenguajes/elixir/token-cache/' },
+              { label: 'Dockerización', link: '/lenguajes/elixir/dockerizacion/' },
             ],
           },
           { label: 'General', link: '/lenguajes/general/apuntes/' },
