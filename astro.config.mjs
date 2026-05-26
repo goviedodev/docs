@@ -75,7 +75,13 @@ export default defineConfig({
                 { label: 'Transbank', link: '/lenguajes/flutter/transbank/' },
               ],
             },
-            { label: 'General', link: '/lenguajes/general/apuntes/' },
+            {
+            label: 'Elixir',
+            items: [
+              { label: 'Token Cache', link: '/lenguajes/elixir/token-cache/' },
+            ],
+          },
+          { label: 'General', link: '/lenguajes/general/apuntes/' },
             { label: 'Google Maps', link: '/lenguajes/google-maps/html-google-maps/' },
             { label: 'Javascript', link: '/lenguajes/javascript/javascript/' },
           ],
