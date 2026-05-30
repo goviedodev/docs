@@ -17,6 +17,9 @@ export default defineConfig({
       customCss: [
         './src/styles/sidebar-indent.css',
       ],
+      components: {
+        Footer: "./src/components/FooterOverride.astro",
+      },
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/goviedo' },
       ],

@@ -1,0 +1,82 @@
+---
+// MermaidModal — adds click-to-zoom modal for Mermaid diagrams
+// Uses MutationObserver to attach handlers as Mermaid renders SVGs
+---
+
+<!-- Modal overlay -->
+<div id="mermaid-modal-overlay" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.85);justify-content:center;align-items:center;cursor:pointer;">
+  <div id="mermaid-modal-content" style="max-width:94vw;max-height:94vh;overflow:auto;background:var(--sl-color-white,#fff);border-radius:12px;padding:1.5rem;box-shadow:0 8px 40px rgba(0,0,0,0.4);">
+  </div>
+  <button id="mermaid-modal-close" aria-label="Cerrar" style="position:absolute;top:1rem;right:1rem;background:rgba(0,0,0,0.5);border:none;color:#fff;width:40px;height:40px;border-radius:50%;font-size:1.5rem;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;">
+    &times;
+  </button>
+</div>
+
+<script is:inline>
+  (function() {
+    var overlay = document.getElementById('mermaid-modal-overlay');
+    var content = document.getElementById('mermaid-modal-content');
+    var closeBtn = document.getElementById('mermaid-modal-close');
+
+    function openModal(svgEl) {
+      var clone = svgEl.cloneNode(true);
+      clone.style.maxWidth = '100%';
+      clone.style.height = 'auto';
+      clone.style.display = 'block';
+      content.innerHTML = '';
+      content.appendChild(clone);
+      overlay.style.display = 'flex';
+      overlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      overlay.style.display = 'none';
+      content.innerHTML = '';
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (overlay) overlay.addEventListener('click', function(e) {
+      if (e.target === overlay) closeModal();
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // Watch for Mermaid SVGs as they render asynchronously
+    var observer = new MutationObserver(function() {
+      document.querySelectorAll('.mermaid svg').forEach(function(svg) {
+        if (!svg.dataset.mermaidModal) {
+          svg.dataset.mermaidModal = 'true';
+          svg.style.cursor = 'zoom-in';
+          svg.addEventListener('click', function(e) {
+            e.stopPropagation();
+            openModal(svg);
+          });
+        }
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+
+<style is:global>
+  #mermaid-modal-overlay {
+    backdrop-filter: blur(4px);
+  }
+  #mermaid-modal-content svg {
+    width: 100% !important;
+    height: auto !important;
+    max-width: 100% !important;
+  }
+  @media (prefers-color-scheme: dark) {
+    #mermaid-modal-content {
+      background: var(--sl-color-gray-7, #1a1a2e) !important;
+    }
+    #mermaid-modal-close {
+      background: rgba(255,255,255,0.15) !important;
+    }
+  }
+</style>
