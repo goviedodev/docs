@@ -1,13 +1,16 @@
 ---
 // MermaidModal — adds click-to-zoom modal for Mermaid diagrams
-// Uses MutationObserver to attach handlers as Mermaid renders SVGs
+// Strips explicit SVG dimensions to let viewBox scale to full screen
 ---
 
-<!-- Modal overlay -->
-<div id="mermaid-modal-overlay" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.85);justify-content:center;align-items:center;cursor:pointer;">
-  <div id="mermaid-modal-content" style="max-width:94vw;max-height:94vh;overflow:auto;background:var(--sl-color-white,#fff);border-radius:12px;padding:1.5rem;box-shadow:0 8px 40px rgba(0,0,0,0.4);">
+<!-- Modal overlay (full viewport) -->
+<div id="mermaid-modal-overlay" aria-hidden="true" role="dialog" aria-label="Diagrama ampliado"
+  style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.88);justify-content:center;align-items:center;padding:2rem;">
+  <!-- Content container: fills available space, centers the SVG -->
+  <div id="mermaid-modal-content" style="display:flex;justify-content:center;align-items:center;width:100%;height:100%;overflow:auto;">
   </div>
-  <button id="mermaid-modal-close" aria-label="Cerrar" style="position:absolute;top:1rem;right:1rem;background:rgba(0,0,0,0.5);border:none;color:#fff;width:40px;height:40px;border-radius:50%;font-size:1.5rem;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;">
+  <button id="mermaid-modal-close" aria-label="Cerrar"
+    style="position:fixed;top:1rem;right:1rem;background:rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.2);color:#fff;width:44px;height:44px;border-radius:50%;font-size:1.6rem;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;z-index:10000;transition:background 0.15s;">
     &times;
   </button>
 </div>
@@ -20,7 +23,14 @@
 
     function openModal(svgEl) {
       var clone = svgEl.cloneNode(true);
+      // Strip explicit width/height so SVG scales via viewBox
+      clone.removeAttribute('width');
+      clone.removeAttribute('height');
+      clone.removeAttribute('style');
+      // Let it fill the container
       clone.style.maxWidth = '100%';
+      clone.style.maxHeight = '100%';
+      clone.style.width = 'auto';
       clone.style.height = 'auto';
       clone.style.display = 'block';
       content.innerHTML = '';
@@ -64,19 +74,14 @@
 
 <style is:global>
   #mermaid-modal-overlay {
-    backdrop-filter: blur(4px);
+    backdrop-filter: blur(6px);
   }
-  #mermaid-modal-content svg {
-    width: 100% !important;
-    height: auto !important;
-    max-width: 100% !important;
+  #mermaid-modal-close:hover {
+    background: rgba(255,255,255,0.25) !important;
   }
   @media (prefers-color-scheme: dark) {
-    #mermaid-modal-content {
-      background: var(--sl-color-gray-7, #1a1a2e) !important;
-    }
-    #mermaid-modal-close {
-      background: rgba(255,255,255,0.15) !important;
+    #mermaid-modal-overlay {
+      background: rgba(10,10,20,0.92) !important;
     }
   }
 </style>
