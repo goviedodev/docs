@@ -72,6 +72,7 @@ export default defineConfig({
               label: 'Flutter',
               items: [
                 { label: 'Apuntes', link: '/lenguajes/flutter/apuntes/' },
+                { label: 'Arquitectura Profesional', link: '/lenguajes/flutter/arquitectura-profesional/' },
                 { label: 'Transbank', link: '/lenguajes/flutter/transbank/' },
               ],
             },
