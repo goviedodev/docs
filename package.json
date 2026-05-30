@@ -19,6 +19,8 @@
     "@fontsource/geist-mono": "^5.2.7",
     "@fontsource/geist-sans": "^5.2.5",
     "astro": "^6.0.0",
+    "astro-mermaid": "^2.0.1",
+    "mermaid": "^11.15.0",
     "sharp": "^0.34.0",
     "starlight-theme-black": "^0.6.0",
     "typescript": "^5.5.3"
