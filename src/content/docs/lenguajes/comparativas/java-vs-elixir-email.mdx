@@ -1,0 +1,244 @@
+---
+title: "Java vs Elixir: Envío de Correos"
+description: "Comparativa real de implementación de envío de correos SMTP con Gmail en Spring Boot vs Phoenix/Swoosh, basada en el código fuente de Te Llevo App."
+sidebar:
+  label: "Java vs Elixir (Email)"
+---
+
+import { Tabs, TabItem, Card, CardGrid, Aside } from '@astrojs/starlight/components';
+
+<div style="background: var(--sl-color-bg-low); border: 1px solid var(--sl-color-gray-5); border-radius: 12px; padding: 1.5rem; margin: 1.5rem 0 2rem 0; font-family: 'Space Grotesk', system-ui, sans-serif; line-height: 1.8; color: var(--sl-color-text);">
+  <h3 style="color: var(--sl-color-text-accent); font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; margin-top: 0; font-family: 'Space Grotesk', sans-serif;">
+    Lo que un veterano te da, lo que un joven con energía no posee… los dichosos CA certificates
+  </h3>
+  
+  <p style="margin-bottom: 1rem; font-size: 0.95rem;">
+    <strong>5 iteraciones TLS</strong> para poder enviar un correo electrónico desde Elixir:<br />
+    <span style="color: var(--sl-color-text-danger, #f87171); font-family: monospace;">cacerts: :undefined</span> ➔ <span style="color: var(--sl-color-text-success, #34d399); font-family: monospace;">verify_none</span> ➔ <span style="color: var(--sl-color-text-danger, #f87171); font-family: monospace;">cacertfile</span> ➔ <span style="color: var(--sl-color-text-danger, #f87171); font-family: monospace;">max_path_length_reached</span> ➔ <span style="color: var(--sl-color-text-success, #34d399); font-family: monospace;">verify_none</span> otra vez.
+  </p>
+
+  <p style="margin-bottom: 1rem; font-size: 0.95rem;">
+    Todo para enviar un correo electrónico desde Elixir.
+  </p>
+
+  <p style="margin-bottom: 1rem; font-size: 0.95rem;">
+    En <strong>Java</strong>: agregas la dependencia, copias 30 líneas de código, y funciona de inmediato. El JDK trae su propio almacén de certificados CA raíz (<code style="color: var(--sl-color-text-accent); font-family: monospace; background: var(--sl-color-bg-inline-code, rgba(0,0,0,0.1)); padding: 0.1rem 0.35rem; border-radius: 4px; border: 1px solid var(--sl-color-gray-5);">$JAVA_HOME/lib/security/cacerts</code>). STARTTLS con Gmail funciona <em>out of the box</em>. Sin configurar nada extra.
+  </p>
+
+  <hr style="border: 0; height: 1px; background: var(--sl-color-gray-5); margin: 1.5rem 0;" />
+
+  <p style="margin-bottom: 1rem; font-size: 0.95rem;">
+    No es que Elixir sea malo. Swoosh tiene una API hermosa, el pipeline funcional es 3× más conciso que Jakarta Mail, y el adapter de desarrollo (correos en memoria, sin enviar) es una maravilla.
+  </p>
+
+  <p style="margin-bottom: 1rem; font-size: 0.95rem;">
+    Pero hay algo que un ecosistema con décadas de madurez te da: <strong>que alguien ya pensó en las esquinas del sistema</strong> y las dejó resueltas para que tú no tengas que convertirte en experto en TLS/SSL para enviar un simple correo de registro.
+  </p>
+
+  <p style="margin-bottom: 1rem; font-size: 0.95rem;">
+    La madurez empresarial de Java no es solo <em>boilerplate</em>. Es <strong>confiabilidad</strong>.
+  </p>
+
+  <p style="margin-bottom: 0; font-size: 0.95rem;">
+    Elixir me encanta, pero este round se lo lleva Java. Y está genial admitirlo. ⚖️
+  </p>
+</div>
+
+Comparativa real de implementación de envío de correos SMTP con Gmail en **Spring Boot (Java)** vs **Phoenix/Swoosh (Elixir)**, basada en el código fuente de **Te Llevo App**.
+
+| Java | Elixir |
+| :---: | :---: |
+| **Spring Boot + Jakarta Mail** | **Phoenix + Swoosh** |
+| 📁 114 líneas | 📁 ~80 líneas |
+| 🔧 Gmail SMTP | 🔧 Gmail SMTP |
+
+---
+
+## Comparación Visual de Código
+
+Código real de ambos proyectos. La diferencia en complejidad y expresividad es evidente.
+
+<Tabs>
+  <TabItem label="Java (Spring Boot)">
+    ```java
+    @Service
+    @Primary
+    public class EmailGoogleWorkspaceService implements SendMail {
+
+        private final Environment environment;
+
+        public EmailGoogleWorkspaceService(Environment environment) {
+            this.environment = environment;
+        }
+
+        public void sendHtmlEmail(String to, String subject, String htmlContent)
+                throws MessagingException {
+
+            Properties props = new Properties();
+            props.put("mail.smtp.auth", "true");
+            props.put("mail.smtp.starttls.enable", "true");
+            props.put("mail.smtp.host", "smtp.gmail.com");
+            props.put("mail.smtp.port", "587");
+
+            String userName = environment.getProperty("...");
+            String password = environment.getProperty("...");
+
+            Session session = Session.getInstance(props, new Authenticator() {
+                protected PasswordAuthentication getPasswordAuthentication() {
+                    return new PasswordAuthentication(userName, password);
+                }
+            });
+
+            Message mensaje = new MimeMessage(session);
+            mensaje.setFrom(new InternetAddress("desarrollo@tellevoapp.cl"));
+            mensaje.setRecipients(Message.RecipientType.TO,
+                InternetAddress.parse(to));
+            mensaje.setSubject(subject);
+            mensaje.setContent(htmlContent, "text/html");
+
+            Transport.send(mensaje);
+        }
+    }
+    ```
+  </TabItem>
+  <TabItem label="Elixir (Phoenix)">
+    ```elixir
+    defmodule SolucionesMovilidad.Email do
+      import Swoosh.Email
+
+      def send_lead_notification(recipient_email) do
+        new()
+        |> from({"Te Llevo App", "desarrollo@tellevoapp.cl"})
+        |> to("contacto@tellevoapp.cl")
+        |> subject("Nueva solicitud de información")
+        |> html_body(lead_notification_html(recipient_email))
+        |> Mailer.deliver()
+      end
+    end
+    ```
+  </TabItem>
+  <TabItem label="Configuración Elixir">
+    La configuración SMTP en Elixir se mantiene separada de la lógica de negocio en `config/runtime.exs`:
+
+    ```elixir
+    config :soluciones_movilidad, SolucionesMovilidad.Mailer,
+      adapter: Swoosh.Adapters.SMTP,
+      relay: "smtp.gmail.com",
+      username: smtp_user,
+      password: smtp_password,
+      port: 587,
+      ssl: false,
+      tls: :always,
+      auth: :always
+    ```
+  </TabItem>
+</Tabs>
+
+---
+
+## Tabla Comparativa
+
+Evaluación de los aspectos más relevantes entre ambas implementaciones:
+
+| Aspecto | Java (Spring Boot) | Elixir (Phoenix/Swoosh) |
+| :--- | :--- | :--- |
+| **Biblioteca** | `jakarta.mail` (bajo nivel) | `swoosh` (alto nivel) |
+| **Dependencias extra** | Solo `jakarta.mail` | `swoosh` + `gen_smtp` |
+| **Líneas de código** | ~114 + interfaz + facades | ~80 (con template y logging) |
+| **Config SMTP** | Hardcodeada en `Properties` | Declarativa en `runtime.exs` |
+| **Construcción de email** | Manual (MimeMessage, InternetAddress...) | Pipeline funcional inmutable |
+| **Autenticación** | `Authenticator` anónimo | Configuración declarativa |
+| **Envío** | `Transport.send(message)` | `Mailer.deliver(email)` |
+| **CA Certificates** | ✅ JDK built-in (`cacerts`) | ❌ Erlang no trae CA store de fábrica |
+| **Error handling** | `try/catch` + Checked Exceptions | Pattern matching: `{:ok, _}` \| `{:error, _}` |
+| **Testing** | Mockear `JavaMailSender` o `Transport` | `Swoosh.Adapters.Test` (nativo sin mocks) |
+| **Interfaz/Contrato** | Interface `SendMail` obligatoria para DI | No requiere interfaces ni types extras |
+| **Desarrollo local** | SMTP real o herramienta externa (MailHog) | `Swoosh.Adapters.Local` visible en `/mailbox` |
+| **Templates HTML** | Concatenación de strings o motor de plantillas | `~s"""..."""` o HEEx con Componentes |
+| **Thread safety** | Stateless (cada llamada crea instancias) | Proceso supervisado OTP |
+
+---
+
+## Pros y Contras
+
+Análisis detallado de cada stack basado en la experiencia de producción.
+
+<CardGrid>
+  <Card title="☕ Java / Spring Boot" icon="seti:java">
+    ### Pros
+    - **CA certs built-in:** El JDK trae su propio almacén de certificados raíz. El handshake TLS/STARTTLS con Gmail funciona out of the box sin tocar nada.
+    - **Sin dependencias de terceros:** Spring Boot Starter Mail provee todo lo necesario de manera estandarizada.
+    - **Madurez:** Jakarta Mail existe desde 1997. Hay documentación masiva y miles de soluciones para cada caso posible.
+
+    ### Contras
+    - **Demasiado Boilerplate:** Configurar propiedades, sesiones, autenticadores y mensajes mutables requiere alrededor de 20 a 30 líneas de código repetitivo.
+    - **Bajo nivel de abstracción:** El correo no se trata como una estructura de datos inmutable, sino como un objeto mutable complejo.
+    - **Sin adapter local para dev:** Obliga a configurar un servidor SMTP local de terceros (Mailpit, MailHog) o enviar correos reales durante el desarrollo.
+  </Card>
+
+  <Card title="💧 Elixir / Phoenix" icon="seti:elixir">
+    ### Pros
+    - **Pipeline Funcional:** Estilo claro e intuitivo con operador pipe (`|>`). Componible y fácil de leer.
+    - **Adapter de Desarrollo Novedoso:** Swoosh permite almacenar correos en memoria y visualizarlos en un buzón de desarrollo en `/mailbox` de manera nativa.
+    - **Test Adapter Integrado:** Verificar si un correo se envió y validar su contenido se hace con aserciones nativas sencillas sin necesidad de mocks complejos.
+
+    ### Contras
+    - **Ausencia de CA Store:** Erlang/OTP no hereda el almacén de certificados del SO fácilmente. Requiere apuntar manualmente a rutas como `/etc/ssl/certs/ca-certificates.crt` en Linux y puede dar problemas estrictos como `max_path_length_reached`.
+    - **Dependencias frágiles:** Requiere obligatoriamente `gen_smtp` por debajo de Swoosh. Si la configuración de dependencias es incorrecta, los errores en cascada pueden ser confusos.
+  </Card>
+</CardGrid>
+
+<Aside type="caution" title="Principal dolor en Elixir">
+El handshake TLS de Erlang requirió **5 iteraciones** de depuración para lograr una conexión SMTP funcional con Gmail. En Java funcionó al primer intento sin agregar una sola línea extra de configuración.
+</Aside>
+
+---
+
+## Problemas de TLS Encontrados en Elixir
+
+Las 5 iteraciones necesarias para lograr el envío de correos seguro en Elixir, comparado con **0 configuraciones extras** en Java:
+
+| Paso | Puerto | TLS | Estado | Causa Raíz / Solución |
+| :---: | :---: | :---: | :---: | :--- |
+| **1** | 587 | `tls: :always` | `❌ :tls_failed` | No se encuentra el almacén de certificados CA en Erlang. |
+| **2** | 465 | `ssl: true` | `❌ cacerts: :undefined` | `verify: :verify_peer` fallando debido a la falta de CA store. |
+| **3** | 465 | `ssl: true` | `✅ Funcionó` | Se deshabilitó la validación temporalmente con `verify_none`. |
+| **4** | 587 | `tls: :always` | `❌ max_path_length_reached` | El motor SSL de Erlang es más estricto con los certificados de Gmail de lo habitual. |
+| **5** | **587** | **`tls: :always`** | **`✅ Funciona`** | **Solución pragmática:** Comunicación cifrada TLS pero con `verify: :verify_none`. |
+
+<Aside type="tip" title="Conclusión de Infraestructura">
+Java destaca enormemente en soporte de infraestructura base (TLS, criptografía, certificados de confianza gracias a la JRE/JDK). Elixir ofrece una experiencia de desarrollo (DX), testing y legibilidad sumamente superior una vez superada la barrera inicial de configuración de red.
+</Aside>
+
+---
+
+## Toma de Decisiones y Veredicto
+
+<CardGrid>
+  <Card title="☕ Elige Java cuando..." icon="seti:java">
+    - Trabajando en entornos corporativos con políticas estrictas de validación TLS (sin excepciones de verificación peer).
+    - El equipo posee un fuerte background en Spring Boot.
+    - La infraestructura empresarial requiere configuraciones muy complejas de Single Sign-On, OAuth2 o Active Directory para el servicio de correo.
+  </Card>
+  <Card title="💧 Elige Elixir cuando..." icon="seti:elixir">
+    - Estás desarrollando un proyecto moderno sobre la pila Phoenix.
+    - Valoras un flujo de testing limpio, rápido y con herramientas integradas de fábrica.
+    - Deseas optimizar la velocidad de desarrollo y tener un código 3 veces más conciso.
+  </Card>
+</CardGrid>
+
+### Veredicto Final
+
+| Criterio | Ganador | Detalle |
+| :--- | :---: | :--- |
+| **Facilidad inicial (time to first email)** | **Java** | Certificados CA integrados en JDK. Cero fricción inicial. |
+| **Concisión del código** | **Elixir** | ~5 líneas de lógica limpia vs ~30+ de boilerplate en Java. |
+| **Experiencia de desarrollo (DX)** | **Elixir** | Mailbox local incorporado, inmutabilidad de datos. |
+| **Manejo de TLS/SSL** | **Java** | JDK cacerts funciona out of the box sin depurar rutas. |
+| **Testabilidad** | **Elixir** | Test adapter nativo y aserciones rápidas de Swoosh. |
+| **Madurez y ecosistema** | **Java** | Jakarta Mail tiene décadas de robustez probada en la industria. |
+
+#### Puntuación: ⚖️ Empate Técnico (3 / 3)
+
+- **Java (3/6):** Facilidad de Red/TLS, Certificados robustos, Madurez.
+- **Elixir (3/6):** Concisión, DX (Buzón local), Testabilidad.

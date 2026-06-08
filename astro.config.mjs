@@ -74,6 +74,12 @@ export default defineConfig({
           label: 'Lenguajes',
           items: [
             {
+              label: 'Comparativas',
+              items: [
+                { label: 'Java vs Elixir (Email)', link: '/lenguajes/comparativas/java-vs-elixir-email/' },
+              ],
+            },
+            {
               label: 'Flutter',
               items: [
                 { label: 'Apuntes', link: '/lenguajes/flutter/apuntes/' },
