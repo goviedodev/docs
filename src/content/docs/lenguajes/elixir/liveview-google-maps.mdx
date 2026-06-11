@@ -1,0 +1,175 @@
+---
+title: El Conflicto de Soberanía en el DOM
+description: "Integración de Google Maps en Phoenix LiveView: aislamiento de reactividad y patrones para evitar la destrucción del DOM por SDKs de terceros"
+---
+
+<div style="text-align:center;color:#64748b;font-style:italic;margin-bottom:40px;font-size:0.9rem">
+  Por <strong>Gonzalo Oviedo</strong> &middot; Junio 2026 &middot; Lectura de 10 min
+</div>
+
+Phoenix LiveView ha revolucionado el desarrollo web al permitir interfaces de usuario ricas y en tiempo real sin salir del ecosistema de Elixir. Sin embargo, cuando introducimos **SDKs de JavaScript de terceros** que toman control directo del DOM (como Google Maps, Google Places Autocomplete, Stripe o Chart.js), nos encontramos con un conflicto fundamental: **¿quién tiene la soberanía sobre el DOM?** ¿El motor de diffs de LiveView o el script de JavaScript del cliente?
+
+## <span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><span style="display:inline-flex;padding:6px;border-radius:6px;background:#eef2ff;color:#4338ca"><svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg></span></span> El Conflicto Fundamental del DOM
+
+Por diseño, Phoenix LiveView mantiene un árbol virtual del DOM en el servidor, calcula los cambios mínimos (diffs) ante cualquier actualización de estado y los envía al cliente mediante WebSockets. El cliente (a través de la biblioteca `morphdom`) aplica estos parches directamente sobre el DOM real de forma quirúrgica.
+
+Por otro lado, SDKs como **Google Maps** o **Google Places Autocomplete** operan bajo la filosofía opuesta: una vez cargados, se adueñan de un elemento HTML, inyectan su propia estructura compleja de canvas, inputs y listeners, y esperan que nadie más toque ese fragmento del DOM.
+
+**Si LiveView parchea el DOM sobre un área controlada por un SDK externo sin precauciones, destruirá instantáneamente el estado interno de la biblioteca JavaScript, rompiendo la interactividad.**
+
+## <span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><span style="display:inline-flex;padding:6px;border-radius:6px;background:#f1f5f9;color:#334155"><svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg></span></span> El Escenario: Configuración de Preferencias de Viaje
+
+Imaginemos una pantalla típica de una aplicación de carpooling (TeLlevo) donde el pasajero configura sus preferencias de viaje de **Ida** y **Vuelta**. La interfaz ofrece:
+
+- Un mapa interactivo de Google Maps que traza la ruta en tiempo real.
+- Dos inputs de dirección (Origen y Destino) integrados con **Google Places Autocomplete**.
+- Un selector de horario de salida (Horas y Minutos) de 24 horas.
+- Un selector de días de la semana de viaje.
+
+Para separar la Ida de la Vuelta, la interfaz utiliza pestañas (Tabs). Cambiar de pestaña debe actualizar los valores del formulario de forma reactiva en el servidor para reflejar los datos almacenados de cada sentido.
+
+## <span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><span style="display:inline-flex;padding:6px;border-radius:6px;background:#fee2e2;color:#dc2626"><svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg></span></span> El Antipatrón: El Formulario Reactivo Global
+
+La solución intuitiva (y la que comúnmente proponen las IAs generativas de código) es envolver toda la interfaz dentro de una gran etiqueta de formulario de Phoenix LiveView:
+
+```html
+<form phx-change="form_changed" phx-submit="save">
+  <div id="map-container" phx-hook="GoogleMap" phx-update="ignore"></div>
+  <input id="origin-input" value={@origin_address} />
+  <input id="destination-input" value={@destination_address} />
+  <select name="hora_hh">...</select>
+  <select name="hora_mm">...</select>
+  <button type="submit">Guardar</button>
+</form>
+```
+
+A primera vista, esto parece correcto. Sin embargo, introduce un acoplamiento reactivo que rompe la aplicación de dos formas catastróficas:
+
+:::danger[🚨 1. Destrucción del Autocompletado]
+Dado que el formulario tiene un evento global `phx-change="form_changed"`, cualquier cambio en los selectores de hora o en los inputs de dirección gatilla una actualización de LiveView. Aunque el mapa tenga `phx-update="ignore"`, los inputs de dirección no pueden tenerlo (ya que su valor debe actualizarse de forma reactiva al cambiar de pestaña). LiveView reemplaza estos inputs en el DOM con sus versiones re-renderizadas, **destruyendo instantáneamente los enlaces de autocompletado de Google Places** generados por JavaScript. El usuario pierde el foco del teclado y la búsqueda de direcciones deja de funcionar.
+:::
+
+:::caution[⚠️ 2. Re-inicialización Fatal del Mapa]
+Al estar el contenedor del mapa dentro de un formulario reactivo que sufre constantes re-renderizados estructurales, el hook `GoogleMap` puede experimentar ciclos de desmontado y montado no deseados. Cuando el hook JS se vuelve a montar, intenta inicializar un nuevo mapa sobre el mismo contenedor. Google Maps **no soporta la re-inicialización sobre un contenedor con un mapa ya activo**, arrojando excepciones fatales en la consola JavaScript y dejando el mapa completamente en blanco.
+:::
+
+## <span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><span style="display:inline-flex;padding:6px;border-radius:6px;background:#d1fae5;color:#059669"><svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span></span> La Solución: Aislamiento de la Reactividad
+
+La solución elegante consiste en aplicar el principio de **Aislamiento de Reactividad**. En lugar de forzar a que toda la vista sea un único formulario gigante, dividimos la interfaz en zonas de soberanía independientes:
+
+1. **Zona Libre de Formularios (Mapa y Direcciones):** El contenedor del mapa y las entradas de dirección se colocan en contenedores `<div>` estándar, completamente fuera de cualquier formulario de Phoenix. Escribir en las direcciones no gatilla ningún evento de LiveView, permitiendo que el SDK de Google Places mantenga el control exclusivo y nativo de los inputs.
+2. **Zona de Formulario Aislado (Horario):** Envolvemos **únicamente** los selectores de hora y minuto dentro de un formulario local de LiveView. Cuando el usuario cambia la hora, solo este pequeño subárbol se actualiza, dejando el mapa y las direcciones completamente intactos.
+3. **Envío Directo con phx-click:** El botón de guardar se sitúa fuera del formulario y utiliza `phx-click="save"`, gatillando el guardado de forma limpia y directa mediante el envío de los parámetros almacenados en el estado del socket.
+
+## <span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><span style="display:inline-flex;padding:6px;border-radius:6px;background:#1e293b;color:#f8fafc"><svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5"/></svg></span></span> Implementación de Código
+
+A continuación se presenta la implementación de la LiveView en Elixir utilizando este patrón de aislamiento:
+
+<div class="not-content" style="background:#0f172a;border-radius:12px;overflow:hidden;margin:24px 0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1),0 2px 4px -2px rgba(0,0,0,0.1)">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#1e293b;border-bottom:1px solid #334155">
+    <span style="color:#94a3b8;font-family:ui-monospace,SFMono-Regular,monospace;font-size:12px">preferencia_viaje_live.ex</span>
+    <span style="background:rgba(99,102,241,0.1);color:#818cf8;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;letter-spacing:0.05em">Elixir</span>
+  </div>
+  <pre style="padding:16px;margin:0;background:#0f172a;border:none;color:#e2e8f0;font-size:13px;line-height:1.6;font-family:ui-monospace,SFMono-Regular,monospace;overflow-x:auto;white-space:pre;tab-size:2"><code style="background:transparent!important;color:#e2e8f0!important;font-family:inherit!important;font-size:inherit!important;padding:0!important;margin:0!important;border:none!important">{`defmodule AutowebappWeb.Pasajero.PreferenciaViajeLive do
+  use AutowebappWeb, :live_view
+
+  # ... mount e inicialización del socket ...
+
+  @impl true
+  def handle_event("form_changed", %{"hora_hh" => hh, "hora_mm" => mm}, socket) do
+    # Identifica el tab activo y actualiza únicamente las horas y minutos en el socket
+    {hh_key, mm_key} =
+      if socket.assigns.active_tab == :ida, do: {:ida_hh, :ida_mm}, else: {:vuelta_hh, :vuelta_mm}
+
+    {:noreply,
+     socket
+     |> assign(hh_key, hh)
+     |> assign(mm_key, mm)}
+  end
+
+  @impl true
+  def handle_event("form_changed", _params, socket) do
+    {:noreply, socket}
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div class="flex flex-col h-full w-full">
+      <!-- 1. Contenedor del Mapa (Fuera de cualquier formulario) -->
+      <div class="relative h-[180px] w-full">
+        <div id="map-container" phx-hook="GoogleMap" data-api-key={@google_maps_api_key} phx-update="ignore"></div>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- 2. Inputs de Dirección (Fuera de formulario, controlados por Google Places) -->
+        <div class="space-y-4">
+          <Molecules.address_input_box
+            origin_value={if @active_tab == :ida, do: @ida_origin_address, else: @vuelta_origin_address}
+            destination_value={if @active_tab == :ida, do: @ida_destination_address, else: @vuelta_destination_address}
+          />
+        </div>
+
+        <!-- 3. Formulario de Horario Aislado (Reactividad acotada) -->
+        <.form :let={_f} for={%{}} phx-change="form_changed" class="space-y-2">
+          <label class="text-sm font-bold flex items-center gap-1.5">Horario de Salida</label>
+          <div class="flex items-center gap-2 bg-base-200/50 p-2 rounded-2xl border justify-center">
+            <select name="hora_hh" class="select select-ghost font-bold text-lg">
+              <%= for h <- 0..23 do %>
+                <% h_str = String.pad_leading("#{h}", 2, "0")
+                active_hh = if @active_tab == :ida, do: @ida_hh, else: @vuelta_hh %>
+                <option value={h_str} selected={h_str == active_hh}>{h_str}</option>
+              <% end %>
+            </select>
+            <span class="font-bold text-xl text-base-content/40">:</span>
+            <select name="hora_mm" class="select select-ghost font-bold text-lg">
+              <%= for m <- 0..59 do %>
+                <% m_str = String.pad_leading("#{m}", 2, "0")
+                active_mm = if @active_tab == :ida, do: @ida_mm, else: @vuelta_mm %>
+                <option value={m_str} selected={m_str == active_mm}>{m_str}</option>
+              <% end %>
+            </select>
+          </div>
+        </.form>
+
+        <!-- 4. Botón de Guardar Independiente -->
+        <button type="button" phx-click="save" class="btn btn-primary w-full">Guardar</button>
+      </div>
+    </div>
+    """
+  end
+end`}</code></pre>
+</div>
+
+## <span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><span style="display:inline-flex;padding:6px;border-radius:6px;background:#fef3c7;color:#d97706"><svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg></span></span> El Misterioso Fallo de la Navegación SPA (live_navigate)
+
+Incluso aplicando el aislamiento de reactividad, muchos desarrolladores se topan con un bug fantasma: **el mapa funciona perfectamente la primera vez que se entra a la pantalla, pero si presionas "Volver" y regresas, se rompe por completo.**
+
+Este comportamiento errático se debe a una regla de seguridad e interactividad crítica de los navegadores modernos al interactuar con el ciclo de vida de Phoenix LiveView:
+
+:::caution[La anatomía del fallo de navegación]
+1. **Recarga Completa al Volver:** Si el botón "Volver" utiliza una etiqueta `<a href="/perfil">` estándar, el navegador realiza una recarga completa de la página. Esto destruye la variable global `window.google` y elimina el script de Google Maps de la memoria (ya que la pantalla de perfil no lo requiere).
+2. **Navegación SPA al Re-ingresar:** Desde el perfil, al hacer clic en "Preferencia de Viaje", LiveView realiza una navegación SPA rápida usando `<.link navigate="...">`. Esto inyecta dinámicamente la etiqueta `<script id="google-maps-sdk" ...>` en el DOM mediante parches de HTML.
+3. **El Bloqueo del Navegador:** Por motivos de seguridad y rendimiento, los navegadores **nunca ejecutan etiquetas \<script\> insertadas dinámicamente mediante parches de HTML (como innerHTML o morphdom)**.
+4. **Espera Infinita:** El hook JS se monta, ve que el elemento con `id="google-maps-sdk"` ya existe en el DOM (inyectado inútilmente por el parche HTML) y se queda esperando su evento de carga (`"load"`). Pero dado que el navegador bloqueó su ejecución, el script nunca se descarga, `window.google` se queda como `undefined` para siempre, y el mapa se queda en blanco.
+:::
+
+#### La Solución Definitiva: Carga Dinámica en el Hook JS
+
+Para resolver esto de forma definitiva y robusta ante cualquier flujo de navegación, se deben aplicar dos cambios de diseño:
+
+**A. Eliminar los scripts manuales del HEEx** &mdash; Elimina por completo la etiqueta `<script>` manual de tus plantillas LiveView. Deja que el hook JS sea el **único responsable** de cargar el SDK de forma dinámica usando `document.createElement("script")` (el cual los navegadores sí ejecutan de forma garantizada).
+
+**B. Optimizar los botones de retorno con Navegación SPA** &mdash; Reemplaza todos los botones "Volver" por `<.link navigate={@to}>`. Esto evita recargas completas del navegador al navegar hacia atrás, manteniendo `window.google` en memoria y haciendo que re-ingresar a cualquier pantalla con mapas sea instantáneo y libre de llamadas de red adicionales.
+
+## <span style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><span style="display:inline-flex;padding:6px;border-radius:6px;background:#fef3c7;color:#d97706"><svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 111.517 1.407l-.04.02-.041.02a.75.75 0 11-.517-1.407l.04-.02zm0 6l.041-.02a.75.75 0 111.517 1.407l-.04.02-.041.02a.75.75 0 11-.517-1.407l.04-.02zM12 2.25V4.5m0 15v2.25m6.75-12.75l-1.59 1.59m-11.16 11.16l-1.59 1.59m0-14.34l1.59 1.59m11.16 11.16l1.59 1.59M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg></span></span> Reglas de Oro para Integraciones en LiveView
+
+Al integrar cualquier SDK de JavaScript de terceros que manipule el DOM, sigue estas tres directrices fundamentales para evitar conflictos de soberanía:
+
+1. **Aísla los inputs dinámicos** &mdash; Nunca coloques inputs vinculados a autocompletados o widgets externos dentro de formularios reactivos globales con `phx-change`. El re-renderizado destruirá sus event listeners.
+2. **Usa phx-update="ignore" con un ID único** &mdash; Cualquier contenedor de mapas o gráficos (canvas) debe llevar `phx-update="ignore"` y un `id` persistente para que el motor de parches de LiveView lo preserve intacto en las actualizaciones.
+3. **Encapsula la reactividad con formularios acotados** &mdash; Si necesitas selectores reactivos (como horas, categorías o filtros), envuélvelos en su propio componente `<.form>` aislado. Esto limita el alcance del re-renderizado únicamente a ese pequeño fragmento del árbol del DOM.
+
+## Conclusión
+
+La integración de SDKs interactivos de JavaScript en Phoenix LiveView no tiene por qué ser una fuente de dolores de cabeza o parches inestables en el cliente. Al comprender el ciclo de vida de los parches del DOM de LiveView y aplicar el patrón de **Aislamiento de Reactividad**, podemos construir interfaces web sumamente complejas, rápidas y robustas que combinan lo mejor de dos mundos: la simplicidad del desarrollo del lado del servidor con Elixir y la potencia interactiva de las mejores herramientas de JavaScript en el cliente.

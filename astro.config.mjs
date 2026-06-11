@@ -92,6 +92,7 @@ export default defineConfig({
             items: [
               { label: 'Token Cache', link: '/lenguajes/elixir/token-cache/' },
               { label: 'Dockerización', link: '/lenguajes/elixir/dockerizacion/' },
+              { label: 'LiveView Google Maps', link: '/lenguajes/elixir/liveview-google-maps/' },
             ],
           },
           { label: 'General', link: '/lenguajes/general/apuntes/' },
