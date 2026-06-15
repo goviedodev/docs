@@ -95,6 +95,12 @@ export default defineConfig({
               { label: 'LiveView Google Maps', link: '/lenguajes/elixir/liveview-google-maps/' },
             ],
           },
+          {
+            label: 'Java',
+            items: [
+              { label: 'Circuit Breaker (Resilience4j)', link: '/lenguajes/java/spring-boot/circuit-breaker/' },
+            ],
+          },
           { label: 'General', link: '/lenguajes/general/apuntes/' },
             { label: 'Google Maps', link: '/lenguajes/google-maps/html-google-maps/' },
             { label: 'Javascript', link: '/lenguajes/javascript/javascript/' },

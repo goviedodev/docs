@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Guía Definitiva de Circuit Breakers en Spring Boot</title>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #60a5fa;
+            --border: #334155;
+            --code-bg: #0b0f19;
+            --card-bg: #1e293b;
+            --warning-bg: rgba(245, 158, 11, 0.1);
+            --warning-border: #f59e0b;
+            --success-bg: rgba(16, 185, 129, 0.1);
+            --success-border: #10b981;
+        }
+
+        .light-mode {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --border: #e2e8f0;
+            --code-bg: #f8fafc;
+            --card-bg: #ffffff;
+            --warning-bg: rgba(245, 158, 11, 0.05);
+            --warning-border: #d97706;
+            --success-bg: rgba(16, 185, 129, 0.05);
+            --success-border: #059669;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            display: flex;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Sidebar Navigation */
+        aside {
+            width: 300px;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        aside h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        aside ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        aside a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            display: block;
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        aside a:hover, aside .active-link {
+            color: var(--text-primary);
+            background-color: var(--bg-primary);
+            border-left: 3px solid var(--accent);
+            padding-left: calc(0.75rem - 3px);
+        }
+
+        /* Main Content Container */
+        main {
+            margin-left: 300px;
+            padding: 3rem 4rem;
+            max-width: 1000px;
+            width: 100%;
+        }
+
+        header {
+            margin-bottom: 3rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 2rem;
+            position: relative;
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--accent);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-style: italic;
+        }
+
+        /* Headings and sections */
+        section {
+            margin-bottom: 4rem;
+            scroll-margin-top: 2rem;
+        }
+
+        h2 {
+            font-size: 1.75rem;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+            margin-top: 2rem;
+            color: var(--accent);
+        }
+
+        h3 {
+            font-size: 1.25rem;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        p {
+            margin-bottom: 1.25rem;
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        strong, b {
+            color: var(--text-primary);
+        }
+
+        /* Cards and boxes */
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .warning-box {
+            border-left: 4px solid var(--warning-border);
+            background-color: var(--warning-bg);
+            padding: 1rem 1.5rem;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 1.5rem;
+        }
+
+        .warning-box p {
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .success-box {
+            border-left: 4px solid var(--success-border);
+            background-color: var(--success-bg);
+            padding: 1rem 1.5rem;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 1.5rem;
+        }
+
+        .success-box p {
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        /* Lists */
+        ul, ol {
+            margin-bottom: 1.25rem;
+            padding-left: 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        li {
+            margin-bottom: 0.5rem;
+        }
+
+        /* ASCII diagrams container */
+        .diagram {
+            background-color: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.25rem;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            color: #10b981;
+            overflow-x: auto;
+            margin-bottom: 1.5rem;
+            white-space: pre;
+        }
+
+        /* Code blocks styling */
+        pre {
+            background-color: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.25rem;
+            overflow-x: auto;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        pre code {
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 0.9rem;
+            color: #e2e8f0;
+            line-height: 1.5;
+        }
+
+        /* Simple Code coloring logic for custom aesthetics without heavy library */
+        .keyword { color: #f43f5e; font-weight: bold; }
+        .type { color: #3b82f6; }
+        .string { color: #10b981; }
+        .comment { color: #64748b; font-style: italic; }
+        .annotation { color: #f59e0b; }
+
+        code:not(pre code) {
+            background-color: var(--bg-secondary);
+            color: var(--accent);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+
+        /* Table styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1.5rem;
+        }
+
+        th, td {
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+
+        th {
+            background-color: var(--bg-secondary);
+            font-weight: 700;
+        }
+
+        /* Copy Button for code blocks */
+        .copy-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            color: var(--text-primary);
+            border-color: var(--accent);
+        }
+
+        /* Mobile responsiveness */
+        @media (max-width: 1024px) {
+            aside {
+                display: none; /* Hide sidebar on mobile */
+            }
+            main {
+                margin-left: 0;
+                padding: 2rem;
+            }
+        }
+
+        .info-box {
+            border-left: 4px solid var(--accent);
+            background-color: rgba(59, 130, 246, 0.1);
+            padding: 1.25rem 1.5rem;
+            border-radius: 0 12px 12px 0;
+            margin-bottom: 1.5rem;
+        }
+
+        .info-box h3 {
+            margin-top: 0;
+            color: var(--accent);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <aside>
+        <h2>Circuit Breakers</h2>
+        <ul>
+            <li><a href="#intro" class="active-link">1. Introducción</a></li>
+            <li><a href="#theory">2. El Patrón</a></li>
+            <li><a href="#evolution">3. Evolución en Spring</a></li>
+            <li><a href="#sliding-windows">4. Ventanas Deslizantes</a></li>
+            <li><a href="#setup">5. Configuración inicial</a></li>
+            <li><a href="#declarative">6. Implementación Declarativa</a></li>
+            <li><a href="#advanced">7. Configuración Avanzada</a></li>
+            <li><a href="#programmatic">8. Uso Programático</a></li>
+            <li><a href="#observability">9. Observabilidad y Métricas</a></li>
+            <li><a href="#testing">10. Estrategias de Prueba</a></li>
+            <li><a href="#best-practices">11. Buenas Prácticas</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main>
+        <header>
+            <button class="theme-toggle" id="theme-btn">Cambiar Tema</button>
+            <h1>La Guía Definitiva de Circuit Breakers en Spring Boot (Java)</h1>
+            <p>Un libro de consulta completo para la resiliencia de sistemas distribuidos, optimizado para ingeniería.</p>
+        </header>
+
+        <!-- 1. Introducción -->
+        <section id="intro">
+            <h2>1. Introducción a la Resiliencia en Sistemas Distribuidos</h2>
+            <p>En las arquitecturas modernas de microservicios, los sistemas son de naturaleza distribuida. Las aplicaciones realizan llamadas remotas a través de la red a servidores de bases de datos, proveedores de SaaS externos y otros microservicios internos. Aunque la distribución por red ofrece escalabilidad y desacoplamiento, introduce un punto de fallo crítico: el <b>fallo parcial</b>.</p>
+            <p>Un sistema remoto puede fallar, sobrecargarse, experimentar alta latencia o sufrir microcortes de red transitorios. Sin las salvaguardas adecuadas, un fallo en una única dependencia aguas abajo (<i>downstream</i>) puede propagarse en cascada por todo el clúster:</p>
+            
+            <div class="diagram">[Solicitud Usuario] ──&gt; [Servicio Edge] ──&gt; [Servicio Pedidos] ──&gt; [Pasarela de Pago (LENTA/CAÍDA)]
+                             │                      │
+                             └─(Hilos Bloqueados)───└─(Hilos Agotados esperando timeout de socket)</div>
+
+            <h3>Fallos en Cascada y Agotamiento del Pool de Hilos (Thread Pool Exhaustion)</h3>
+            <p>Cuando un servicio aguas abajo es lento o no responde, los hilos del cliente que esperan una respuesta permanecen bloqueados. A medida que siguen llegando nuevas solicitudes, se asignan más hilos para llamar al servicio con problemas. Bajo carga, esto conduce rápidamente al <b>Agotamiento del Pool de Hilos (Thread Pool Exhaustion)</b> en el servicio cliente. Una vez que el pool se agota, el servicio cliente deja de responder por completo a <i>todo</i> el tráfico, incluso a solicitudes que no dependen del sistema remoto que está fallando.</p>
+            <p>Para construir aplicaciones tolerantes a fallos y resilientes, debemos seguir una filosofía de diseño fundamental: <b>Diseñar para el fallo y fallar rápido (Fail Fast).</b></p>
+
+            <div class="card" style="border-top: 4px solid var(--accent); margin-top: 2rem;">
+                <h3 style="margin-top: 0; color: var(--accent);">La Gran Duda: "¿Por qué usar un Circuit Breaker si la transacción igual va a fallar?"</h3>
+                <p>Es la duda más común al aprender sobre este patrón: <i>"Si el servicio remoto está caído, el pago del usuario igual no se va a procesar. ¿Por qué agregar toda esta complejidad?"</i></p>
+                <p>La diferencia crucial no está en si esa transacción específica funciona o no; la diferencia está en <b>qué le pasa a todo tu sistema</b> mientras esa pasarela está caída. Observemos la diferencia:</p>
+                
+                <div class="grid-2">
+                    <div class="warning-box" style="margin-bottom: 0;">
+                        <h4 style="color: var(--warning-border); margin-bottom: 0.5rem;">Escenario A: SIN Circuit Breaker (Colapso Total)</h4>
+                        <p style="font-size: 0.9rem;">El servicio externo tarda 30 segundos en responder. El <b>Usuario 1</b> intenta pagar e inmoviliza el <b>Hilo A</b> por 30s. El <b>Usuario 2</b> inmoviliza el <b>Hilo B</b>. En pocos segundos, <b>todos los hilos del servidor se agotan</b> esperando.</p>
+                        <p style="font-size: 0.9rem; font-weight: bold; margin-top: 0.5rem; color: var(--text-primary);">Consecuencia: El Usuario 101 entra solo a ver el catálogo (que no usa pagos), pero tu página no carga y da error de conexión. El sistema entero está caído.</p>
+                    </div>
+                    
+                    <div class="success-box" style="margin-bottom: 0;">
+                        <h4 style="color: var(--success-border); margin-bottom: 0.5rem;">Escenario B: CON Circuit Breaker (Fallo Rápido)</h4>
+                        <p style="font-size: 0.9rem;">Los primeros fallos hacen saltar el disyuntor a <b>OPEN</b>. Cuando el <b>Usuario 11</b> intenta pagar, el disyuntor lo rechaza en <b>0.1 milisegundos</b> (Fallo Rápido) liberando el hilo inmediatamente y ejecutando un fallback amigable.</p>
+                        <p style="font-size: 0.9rem; font-weight: bold; margin-top: 0.5rem; color: var(--text-primary);">Consecuencia: Los hilos nunca se bloquean. El Usuario 101 puede seguir navegando por el catálogo e iniciando sesión de manera instantánea. El fallo queda aislado.</p>
+                    </div>
+                </div>
+
+                <div class="info-box" style="margin-top: 1.5rem; margin-bottom: 0;">
+                    <h4 style="color: var(--accent); margin-bottom: 0.5rem;">💡 Analogía de la Vida Real: El Camarero y la Cocina</h4>
+                    <p style="font-size: 0.95rem;"><b>Sin Circuit Breaker:</b> El camarero va a pedir tu plato. La cocina está colapsada. El camarero se queda parado dentro de la cocina durante 2 horas esperando tu plato. Mientras tanto, nadie atiende las otras mesas, nadie puede pedir la cuenta, nadie recibe agua. El restaurante entero se paraliza.</p>
+                    <p style="font-size: 0.95rem; margin-top: 0.5rem;"><b>Con Circuit Breaker:</b> El camarero va a la cocina, ve que está colapsada. Vuelve inmediatamente a tu mesa (tarda 10 segundos) y te dice: <i>"La cocina está fuera de servicio temporalmente, pero podemos servirle ensaladas, bebidas y postres de inmediato"</i>. El restaurante sigue operando y ganando dinero, aislando la falla de la cocina.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Teoría -->
+        <section id="theory">
+            <h2>2. El Patrón Circuit Breaker: Teoría Principal</h2>
+            <p>El patrón <b>Circuit Breaker</b> (Disyuntor/Cortocircuito), popularizado por Michael Nygard en su libro de referencia <i>Release It!</i>, actúa como una válvula de seguridad para llamadas remotas. Envuelve las llamadas a métodos protegidos y monitoriza los fallos.</p>
+            <p>Al igual que los interruptores magnetotérmicos (fusibles) del hogar evitan que las sobrecargas eléctricas quemen una casa, los circuit breakers de software cortan la conexión con un servicio de destino que está fallando para proteger al sistema emisor.</p>
+
+            <h3>Los Tres Estados y sus Transiciones</h3>
+            <p>Un circuit breaker de software estándar existe en uno de tres estados principales:</p>
+            
+            <div class="diagram">      ┌──────────────────────────────────────────────┐
+      │                                              │
+      │         Tasa de Fallo &lt; Umbral               │
+      ▼                                              │
+┌───────────┐     Tasa de Fallo &gt; Umbral       ┌───────────┐
+│           │─────────────────────────────────&gt;│           │
+│  CLOSED   │                                  │   OPEN    │
+│ (CERRADO) │&lt─────────────────────────────────│ (ABIERTO) │
+└───────────┘    Tiempo de Espera Transcurrido └───────────┘
+      ▲                                              │
+      │                                              │
+      │       Llamadas Permitidas Exitosas           │
+      │                                              │
+      │                                              ▼
+      │                                        ┌───────────┐
+      └────────────────────────────────────────│   HALF-   │
+            Cualquier Llamada Permitida Falla  │   OPEN    │
+                                               │(SEMI-ABT) │
+                                               └───────────┘</div>
+
+            <ol>
+                <li><b>CLOSED (Cerrado - Estado Normal)</b>: El circuit breaker redirige todas las llamadas al servicio de destino. Monitoriza los resultados (éxitos, fallos, llamadas lentas). Si la tasa de fallos supera los umbrales configurados, pasa al estado <b>OPEN</b>.</li>
+                <li><b>OPEN (Abierto - Fallo Rápido)</b>: El circuit breaker impide que las llamadas lleguen al servicio de destino. Lanza inmediatamente una excepción <code>CallNotPermittedException</code> (falla rápido) o ejecuta un método de contingencia local (fallback).</li>
+                <li><b>HALF-OPEN (Semi-Abierto - Estado de Prueba)</b>: El circuit breaker permite que un número limitado y configurable de solicitudes de prueba pasen al servicio de destino. Si cualquiera falla, vuelve a <b>OPEN</b>. Si todas son exitosas, vuelve a <b>CLOSED</b>.</li>
+            </ol>
+
+            <!-- 3 Ejemplos Detallados del Mundo Real -->
+            <div class="card" style="border-top: 4px solid var(--accent); margin-top: 2rem;">
+                <h3 style="color: var(--accent); margin-top: 0;">🌐 3 Ejemplos del Mundo Real: CLOSED, OPEN y HALF-OPEN</h3>
+                <p>Para ver cómo operan estos estados en sistemas reales de producción, analizemos estos tres escenarios clásicos de arquitectura de software:</p>
+                
+                <div style="text-align: center; margin: 1.5rem 0;">
+                    <img src="images/El_Patrón_Circuit_Breaker.png" alt="Infografía del Patrón Circuit Breaker" style="max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: inline-block;">
+                </div>
+
+                <!-- Ejemplo 1 -->
+                <div style="border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; margin-bottom: 1.5rem;">
+                    <h4 style="color: var(--text-primary); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;">
+                        <span style="background-color: var(--bg-secondary); padding: 4px 8px; border-radius: 6px; font-size: 0.9rem;">Ejemplo 1</span>
+                        E-Commerce (Servicio de Pedidos &rarr; Servicio de Inventario)
+                    </h4>
+                    <p style="font-size: 0.9rem; margin-bottom: 0.75rem;">Cuando haces clic en "Comprar", el <i>Servicio de Pedidos</i> llama al <i>Servicio de Inventario</i> para reservar stock.</p>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                        <div class="success-box" style="margin-bottom: 0; padding: 0.75rem 1rem; border-radius: 4px;">
+                            <b style="color: var(--success-border); font-size: 0.85rem;">🟢 CLOSED (Normalidad)</b>
+                            <p style="font-size: 0.8rem; margin: 0; color: var(--text-secondary);">El cliente compra una camiseta. La llamada viaja al inventario, este responde <i>"Reservado OK"</i> en 50ms y la compra se procesa. El disyuntor registra "Éxito" en su ventana deslizante.</p>
+                        </div>
+                        <div class="warning-box" style="margin-bottom: 0; padding: 0.75rem 1rem; border-radius: 4px;">
+                            <b style="color: var(--warning-border); font-size: 0.85rem;">🔴 OPEN (Fallo Rápido)</b>
+                            <p style="font-size: 0.8rem; margin: 0; color: var(--text-secondary);">El inventario se apaga por mantenimiento y las llamadas dan timeout. Al cruzar el umbral del 50%, el circuito pasa a <b>OPEN</b>. Un nuevo cliente compra; el disyuntor bloquea la llamada en 0.1ms y ejecuta el <i>fallback</i>: guarda el pedido localmente y avisa *"Procesaremos el cobro cuando el sistema se recupere"*.</p>
+                        </div>
+                        <div class="info-box" style="margin-bottom: 0; padding: 0.75rem 1rem; border-radius: 4px; border-color: #f59e0b; background-color: rgba(245, 158, 11, 0.05);">
+                            <b style="color: #f59e0b; font-size: 0.85rem;">🟡 HALF-OPEN (Prueba)</b>
+                            <p style="font-size: 0.8rem; margin: 0; color: var(--text-secondary);">Pasan los 30s de espera. El disyuntor pasa a <b>HALF-OPEN</b> y deja pasar 5 compras de prueba. Si las 5 tienen éxito porque el inventario volvió a encender, el circuito vuelve a <b>CLOSED</b>. Si alguna falla, regresa a <b>OPEN</b> y reinicia el timer.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ejemplo 2 -->
+                <div style="border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; margin-bottom: 1.5rem;">
+                    <h4 style="color: var(--text-primary); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;">
+                        <span style="background-color: var(--bg-secondary); padding: 4px 8px; border-radius: 6px; font-size: 0.9rem;">Ejemplo 2</span>
+                        App de Transporte (Tellevo &rarr; API de Google Maps)
+                    </h4>
+                    <p style="font-size: 0.9rem; margin-bottom: 0.75rem;">Para cotizar un viaje de carpooling, la app llama a <i>Google Maps</i> para obtener la ruta y la distancia exacta.</p>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                        <div class="success-box" style="margin-bottom: 0; padding: 0.75rem 1rem; border-radius: 4px;">
+                            <b style="color: var(--success-border); font-size: 0.85rem;">🟢 CLOSED (Normalidad)</b>
+                            <p style="font-size: 0.8rem; margin: 0; color: var(--text-secondary);">El pasajero busca viaje. La app consulta a Google, obtiene la ruta óptima en 100ms, calcula la tarifa y presenta el viaje al instante.</p>
+                        </div>
+                        <div class="warning-box" style="margin-bottom: 0; padding: 0.75rem 1rem; border-radius: 4px;">
+                            <b style="color: var(--warning-border); font-size: 0.85rem;">🔴 OPEN (Fallo Rápido)</b>
+                            <p style="font-size: 0.8rem; margin: 0; color: var(--text-secondary);">La tarjeta de la empresa expira y la API responde con error de autenticación `403`. El disyuntor pasa a <b>OPEN</b>. Al cotizar nuevos viajes, el disyuntor bloquea las llamadas y ejecuta un <i>fallback</i> local: calcula la tarifa aproximada usando distancia matemática en línea recta (Fórmula de Haversine) sobre coordenadas GPS. La app sigue vendiendo viajes.</p>
+                        </div>
+                        <div class="info-box" style="margin-bottom: 0; padding: 0.75rem 1rem; border-radius: 4px; border-color: #f59e0b; background-color: rgba(245, 158, 11, 0.05);">
+                            <b style="color: #f59e0b; font-size: 0.85rem;">🟡 HALF-OPEN (Prueba)</b>
+                            <p style="font-size: 0.8rem; margin: 0; color: var(--text-secondary);">El administrador paga la cuenta de Google Maps. Pasan 60s, el disyuntor pasa a <b>HALF-OPEN</b> y deja pasar 5 llamadas a la API. Al responder con éxito, el disyuntor asume que la API está sana, pasa a <b>CLOSED</b> y cotiza de nuevo con máxima precisión.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ejemplo 3 -->
+                <div style="margin-bottom: 0;">
+                    <h4 style="color: var(--text-primary); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;">
+                        <span style="background-color: var(--bg-secondary); padding: 4px 8px; border-radius: 6px; font-size: 0.9rem;">Ejemplo 3</span>
+                        Plataforma de Streaming (App Principal &rarr; Motor de Recomendaciones)
+                    </h4>
+                    <p style="font-size: 0.9rem; margin-bottom: 0.75rem;">Al abrir la app de streaming, la pantalla de inicio consulta al motor para mostrar las películas recomendadas para ti.</p>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                        <div class="success-box" style="margin-bottom: 0; padding: 0.75rem 1rem; border-radius: 4px;">
+                            <b style="color: var(--success-border); font-size: 0.85rem;">🟢 CLOSED (Normalidad)</b>
+                            <p style="font-size: 0.8rem; margin: 0; color: var(--text-secondary);">Abres la app. El motor de recomendaciones analiza tus gustos y responde en 150ms. Tu pantalla inicial carga filas personalizadas al instante.</p>
+                        </div>
+                        <div class="warning-box" style="margin-bottom: 0; padding: 0.75rem 1rem; border-radius: 4px;">
+                            <b style="color: var(--warning-border); font-size: 0.85rem;">🔴 OPEN (Fallo Rápido)</b>
+                            <p style="font-size: 0.8rem; margin: 0; color: var(--text-secondary);">Se estrena una serie viral y millones de personas entran a la vez. El motor de recomendaciones se satura de CPU y tarda 8s en responder (provocando timeouts). El disyuntor salta a <b>OPEN</b>. Al abrir la app, en milisegundos se ejecuta el <i>fallback</i>: carga una lista estática ya guardada en caché de *"Las 10 películas más populares del país"*. La app abre al instante y no frustra al usuario.</p>
+                        </div>
+                        <div class="info-box" style="margin-bottom: 0; padding: 0.75rem 1rem; border-radius: 4px; border-color: #f59e0b; background-color: rgba(245, 158, 11, 0.05);">
+                            <b style="color: #f59e0b; font-size: 0.85rem;">🟡 HALF-OPEN (Prueba)</b>
+                            <p style="font-size: 0.8rem; margin: 0; color: var(--text-secondary);">Baja la ráfaga de tráfico. Tras el timer, el circuito pasa a <b>HALF-OPEN</b> y envía 5 solicitudes de prueba al motor. Al responder en menos de 200ms, el circuito vuelve a <b>CLOSED</b> y restaura las filas personalizadas.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Evolución -->
+        <section id="evolution">
+            <h2>3. La Evolución de los Circuit Breakers en Spring: De Hystrix a Resilience4j</h2>
+            <p>Durante años, <b>Netflix Hystrix</b> fue el estándar de facto para circuit breakers en el ecosistema Spring Cloud. Sin embargo, Netflix depreco oficialmente Hystrix a finales de 2018, instando a los desarrolladores a buscar soluciones alternativas.</p>
+            
+            <div class="card">
+                <h3>Por Qué se Deprecó Hystrix</h3>
+                <ul>
+                    <li><b>Diseño Monolítico:</b> Hystrix se construyó sobre una arquitectura pesada y compleja estrechamente ligada a RxJava. Forzaba un modelo de concurrencia específico (pools de hilos de Hystrix) que introducía una sobrecarga de CPU significativa.</li>
+                    <li><b>Estado de Mantenimiento:</b> Netflix pasó Hystrix a modo de mantenimiento cuando su enfoque de ingeniería cambió hacia otros desafíos.</li>
+                </ul>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Métrica / Característica</th>
+                        <th>Netflix Hystrix</th>
+                        <th>Resilience4j</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><b>Paradigma de Programación</b></td>
+                        <td>Reactivo (RxJava 1.x)</td>
+                        <td>Funcional / Basado en Lambdas (Java 8+)</td>
+                    </tr>
+                    <tr>
+                        <td><b>Dependencias</b></td>
+                        <td>Archaius, Guava, RxJava (Pesado)</td>
+                        <td>Ninguna (Ligero, modular)</td>
+                    </tr>
+                    <tr>
+                        <td><b>Modelo de Concurrencia</b></td>
+                        <td>Aislamiento de Hilos (Bulkhead) o Semáforo</td>
+                        <td>Personalizable (Decoradores Java nativos, Futures)</td>
+                    </tr>
+                    <tr>
+                        <td><b>Soporte para Spring Boot 3</b></td>
+                        <td>Inexistente</td>
+                        <td>Soporte de primer nivel</td>
+                    </tr>
+                    <tr>
+                        <td><b>Consumo de Memoria</b></td>
+                        <td>Moderado a Alto</td>
+                        <td>Extremadamente Bajo</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- 4. Sliding Windows -->
+        <section id="sliding-windows">
+            <h2>4. Conceptos Clave de Resilience4j y Ventanas Deslizantes (Sliding Windows)</h2>
+            <p>Resilience4j utiliza una <b>ventana deslizante</b> (sliding window) para registrar y evaluar los resultados de las llamadas. Esta ventana se puede configurar de dos formas:</p>
+            
+            <h3>1. Ventana Deslizante Basada en Conteo (Count-Based)</h3>
+            <p>La ventana deslizante es un buffer circular de tamaño fijo que contiene las últimas <code>N</code> llamadas. Si el tamaño de la ventana es <code>100</code>, el circuit breaker evalúa la tasa de fallos basándose únicamente en las últimas 100 ejecuciones.</p>
+            
+            <h3>2. Ventana Deslizante Basada en Tiempo (Time-Based)</h3>
+            <p>La ventana deslizante es un buffer circular que registra los resultados de las ejecuciones que ocurren dentro de los últimos <code>N</code> segundos. Se implementa utilizando agregaciones parciales (buckets) para minimizar el consumo de memoria.</p>
+
+            <div class="card" style="border-left: 4px solid var(--accent); margin-top: 2rem;">
+                <h3 style="color: var(--accent); margin-top: 0;">💡 ¿Por qué es crucial que la ventana sea "Deslizante"?</h3>
+                <p>Si el disyuntor no fuera deslizante y acumulara estadísticas históricas perpetuas, millones de llamadas exitosas realizadas durante meses diluirían una caída de servicio reciente. El porcentaje de error parecería del 0.01% y el disyuntor <b>nunca saltaría</b>. La ventana deslizante se mueve constantemente evaluando <b>únicamente el pasado inmediato</b>.</p>
+
+                <div class="grid-2" style="margin-top: 1.5rem;">
+                    <div class="info-box" style="margin-bottom: 0; background-color: var(--bg-secondary); border-color: var(--accent); border-radius: 8px;">
+                        <h4 style="color: var(--text-primary); margin-bottom: 0.5rem;">Cinta Transportadora (Basada en Conteo)</h4>
+                        <p style="font-size: 0.9rem;">Imagina una cinta transportadora donde solo caben las últimas 10 llamadas:</p>
+                        <div style="background: var(--code-bg); padding: 0.5rem; border-radius: 6px; text-align: center; margin: 0.5rem 0; font-family: monospace;">
+                            [ 🟢, 🟢, 🔴, 🟢, 🟢, 🔴, 🟢, 🟢, 🟢, 🟢 ]
+                        </div>
+                        <p style="font-size: 0.85rem;">Si llega una nueva llamada y falla (🔴), entra por la derecha y **la más vieja (izquierda) se cae** para hacer espacio:</p>
+                        <div style="background: var(--code-bg); padding: 0.5rem; border-radius: 6px; text-align: center; margin: 0.5rem 0; font-family: monospace; color: #f43f5e;">
+                            🟢 (se cae) &larr; [ 🟢, 🔴, 🟢, 🟢, 🔴, 🟢, 🟢, 🟢, 🟢 ] &larr; 🔴 (entra)
+                        </div>
+                        <p style="font-size: 0.85rem;">La tasa se recalcula al instante basándose únicamente en las 10 que quedan activas.</p>
+                    </div>
+
+                    <div class="info-box" style="margin-bottom: 0; background-color: var(--bg-secondary); border-color: var(--accent); border-radius: 8px;">
+                        <h4 style="color: var(--text-primary); margin-bottom: 0.5rem;">Cubos de Tiempo (Basada en Tiempo)</h4>
+                        <p style="font-size: 0.9rem;">Para evaluar los últimos 60 segundos sin saturar la memoria, Resilience4j divide el tiempo en porciones o <b>cubos (buckets)</b>:</p>
+                        <div style="background: var(--code-bg); padding: 0.5rem; border-radius: 6px; display: flex; gap: 4px; justify-content: center; margin: 0.5rem 0; font-size: 0.75rem; font-family: monospace;">
+                            <span style="border: 1px solid var(--border); padding: 2px 4px;">Cubo 1 (0-6s)</span>
+                            <span style="border: 1px solid var(--border); padding: 2px 4px;">Cubo 2 (6-12s)</span>
+                            <span style="border: 1px solid var(--accent); padding: 2px 4px; color: var(--accent);">Cubo 10 (54-60s)</span>
+                        </div>
+                        <p style="font-size: 0.85rem;">Cada 6 segundos, el cubo más viejo se descarta, todos se desplazan a la izquierda, y se añade un cubo vacío a la derecha. El cálculo de fallas es la suma agregada de los cubos activos en ese segundo.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Parámetros Críticos de Ajuste (Tuning)</h3>
+                <ul>
+                    <li><code>failureRateThreshold</code>: El porcentaje de llamadas fallidas por encima del cual debe saltar el disyuntor (ej. <code>50</code>).</li>
+                    <li><code>slowCallRateThreshold</code>: El porcentaje de llamadas lentas por encima del cual debe saltar el disyuntor (ej. <code>75</code>).</li>
+                    <li><code>slowCallDurationThreshold</code>: El umbral de duración a partir del cual una llamada se categoriza como "lenta" (ej. <code>2000ms</code>).</li>
+                    <li><code>minimumNumberOfCalls</code>: El número mínimo de llamadas (dentro de la ventana deslizante) requeridas antes de que el disyuntor pueda calcular estadísticas.</li>
+                    <li><code>waitDurationInOpenState</code>: El tiempo que el circuit breaker debe permanecer en estado <code>OPEN</code> antes de pasar a <code>HALF-OPEN</code>.</li>
+                </ul>
+            </div>
+
+            <!-- Nueva Clarificación sobre Ventana Deslizante y Estados -->
+            <div class="card" style="border-top: 4px solid var(--accent); margin-top: 2rem;">
+                <h3 style="color: var(--accent); margin-top: 0;">🧠 El Secreto del Éxito: "Olvidar el pasado y quedarse con el presente"</h3>
+                <p>Es un concepto brillante de diseño: <b>El disyuntor toma un pasado inmediato y concreto como la única verdad absoluta y descarta todo el resto del historial.</b> Esto es lo que permite que el sistema actúe con rapidez y precisión en situaciones críticas.</p>
+
+                <div class="info-box" style="background-color: var(--bg-secondary); border-color: var(--warning-border); margin-bottom: 1.5rem;">
+                    <h4 style="color: var(--text-primary); margin-bottom: 0.5rem;">📊 Ejemplo Matemático: ¿Por qué es una ventaja descartar el pasado?</h4>
+                    <p style="font-size: 0.9rem; margin-bottom: 0.5rem;">Imagina que tu base de datos funciona perfectamente durante <b>10 horas</b> y acumula <b>100,000 llamadas exitosas</b>. De repente, la base de datos se cae por completo y en los siguientes 5 minutos ocurren <b>500 llamadas fallidas</b>.</p>
+                    <ul style="font-size: 0.85rem; margin-bottom: 0.5rem; padding-left: 1.25rem;">
+                        <li><b>Si midieras todo el historial (sin olvidar)</b>: Tu tasa de error acumulada sería de solo <code>500 / 100,500 = 0.49%</code>. Como está muy por debajo de tu umbral del 50%, el disyuntor pensaría que el sistema está sano y <b>nunca actuaría</b>, provocando que tu servidor colapse por hilos bloqueados.</li>
+                        <li><b>Usando la Ventana Deslizante (restringiendo a los últimos 30 segundos)</b>: El disyuntor observa que en esos 30 segundos hubo 50 llamadas y las 50 fallaron (<code>100% de error</code>). Ve la "verdad actual", actúa de inmediato saltando a <b>OPEN</b>, y protege tu servidor.</li>
+                    </ul>
+                </div>
+
+                <h4 style="color: var(--text-primary); margin-bottom: 0.5rem;">🔄 ¿Cómo influye la ventana para "Actuar" en cada Estado?</h4>
+                <p style="font-size: 0.9rem;">Cuando hablamos de "actuar" (ejecutar las transiciones de estado), la ventana deslizante tiene comportamientos muy distintos según dónde nos encontremos:</p>
+                <ul style="font-size: 0.9rem; padding-left: 1.25rem;">
+                    <li><b>En estado CLOSED (Cerrado)</b>: La ventana deslizante estándar está activa al 100%. Mide constantemente éxitos y fallas. Si el presente inmediato cruza el umbral configurado, actúa y hace la transición a <b>OPEN</b>.</li>
+                    <li><b>En estado OPEN (Abierto)</b>: <b>La ventana deslizante se desactiva y se ignora por completo</b>. Como el circuito está abierto, el disyuntor no deja pasar llamadas, por lo que no hay datos que medir. En su lugar, actúa usando un <b>temporizador de espera simple</b> (ej. 15 segundos). Al completarse el tiempo, actúa pasando a <b>HALF-OPEN</b>.</li>
+                    <li><b>En estado HALF-OPEN (Semi-abierto)</b>: Se activa una <b>ventana de prueba especial y reducida</b> (ej. solo 5 llamadas permitidas). El disyuntor actúa observando exclusivamente este pequeño lote: si alguna falla, vuelve de inmediato a <b>OPEN</b>; si todas tienen éxito, vuelve a la normalidad en <b>CLOSED</b>.</li>
+                </ul>
+            </div>
+
+            <!-- Preguntas Frecuentes / Preguntas del Desarrollador -->
+            <div class="card" style="border-top: 4px solid var(--accent); margin-top: 2rem;">
+                <h3 style="color: var(--accent); margin-top: 0;">❓ Preguntas Clave de Desarrollo</h3>
+
+                <div style="margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem;">
+                    <h4 style="color: var(--text-primary); margin-bottom: 0.75rem;">1. ¿En Java dónde y cómo se configura si la ventana es Count-Based o Time-Based?</h4>
+                    <p style="font-size: 0.95rem;">En Resilience4j disponemos de dos alternativas de configuración:</p>
+                    
+                    <h5 style="margin-top: 0.75rem; margin-bottom: 0.25rem; font-size: 0.9rem; color: var(--accent);">Opción A: Declarativa (Recomendada - application.yml)</h5>
+                    <pre><button class="copy-btn">Copiar</button><code><span class="keyword">resilience4j.circuitbreaker:</span>
+  <span class="keyword">configs:</span>
+    <span class="keyword">default:</span>
+      <span class="comment"># slidingWindowType puede ser: COUNT_BASED (por defecto) o TIME_BASED</span>
+      <span class="keyword">slidingWindowType:</span> TIME_BASED
+      <span class="comment"># slidingWindowSize cambia su significado según el tipo:</span>
+      <span class="comment"># - En COUNT_BASED: representará un número de llamadas (ej. 50 llamadas)</span>
+      <span class="comment"># - En TIME_BASED: representará segundos (ej. 50 segundos)</span>
+      <span class="keyword">slidingWindowSize:</span> 60</code></pre>
+
+                    <h5 style="margin-top: 0.75rem; margin-bottom: 0.25rem; font-size: 0.9rem; color: var(--accent);">Opción B: Programática (En código Java)</h5>
+                    <pre><button class="copy-btn">Copiar</button><code><span class="type">CircuitBreakerConfig</span> config = <span class="type">CircuitBreakerConfig</span>.custom()
+    .slidingWindowType(<span class="type">SlidingWindowType</span>.TIME_BASED) <span class="comment">// o COUNT_BASED</span>
+    .slidingWindowSize(<span class="number">60</span>) <span class="comment">// 60 segundos o 60 llamadas según el tipo</span>
+    .failureRateThreshold(<span class="number">50.0f</span>)
+    .build();</code></pre>
+                </div>
+
+                <div>
+                    <h4 style="color: var(--text-primary); margin-bottom: 0.75rem;">2. ¿Cómo saber cuándo elegir un tipo de ventana sobre el otro?</h4>
+                    <p style="font-size: 0.95rem;">La elección depende del <b>volumen y la estabilidad del tráfico</b> de tu servicio:</p>
+                    
+                    <div class="grid-2" style="margin-top: 1rem; margin-bottom: 1rem;">
+                        <div class="success-box" style="margin-bottom: 0;">
+                            <h5 style="color: var(--success-border); margin-bottom: 0.25rem; font-weight: bold;">Usar Count-Based (Basado en Conteo) si:</h5>
+                            <ul style="font-size: 0.85rem; margin-bottom: 0; padding-left: 1rem;">
+                                <li>El tráfico es **bajo o esporádico** (ej. 10 llamadas por hora). Una ventana de tiempo expiraría sin acumular suficientes llamadas para evaluar.</li>
+                                <li>Buscas consistencia matemática estricta: *"Si de los últimos 20 intentos fallan 10, cerramos"* sin importar cuánto tiempo pase entre ellos.</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="info-box" style="margin-bottom: 0; border-color: #f59e0b; background-color: rgba(245, 158, 11, 0.05);">
+                            <h5 style="color: #f59e0b; margin-bottom: 0.25rem; font-weight: bold;">Usar Time-Based (Basado en Tiempo) si:</h5>
+                            <ul style="font-size: 0.85rem; margin-bottom: 0; padding-left: 1rem;">
+                                <li>El tráfico es **muy alto o con picos de ráfaga** (ej. miles por minuto). Una caída de red de solo 2 segundos llenaría una ventana de conteo al instante provocando oscilaciones rápidas.</li>
+                                <li>Tu acuerdo de nivel de servicio (SLA) se define por tiempo: *"No estar degradados más de 1 minuto consecutivo"*.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <table style="font-size: 0.85rem; margin-top: 1rem;">
+                        <thead>
+                            <tr>
+                                <th>Criterio</th>
+                                <th>Count-Based (Conteo)</th>
+                                <th>Time-Based (Tiempo)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><b>Bajo Tráfico</b></td>
+                                <td style="color: var(--success-border); font-weight: bold;">Excelente</td>
+                                <td style="color: var(--warning-border);">No recomendado</td>
+                            </tr>
+                            <tr>
+                                <td><b>Picos de Tráfico</b></td>
+                                <td style="color: var(--warning-border);">Puede oscilar</td>
+                                <td style="color: var(--success-border); font-weight: bold;">Excelente (Amortigua ráfagas)</td>
+                            </tr>
+                            <tr>
+                                <td><b>Memoria</b></td>
+                                <td>Extremadamente baja</td>
+                                <td>Baja (Requiere cubos de tiempo)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="success-box" style="margin-top: 1rem; margin-bottom: 0;">
+                        <p style="font-size: 0.9rem;">💡 <b>Consejo Práctico de Arquitectura:</b> Si tienes dudas al comenzar tu proyecto, <b>empieza siempre con Count-Based (ventana de 20 o 50 llamadas)</b>. Es mucho más fácil de probar, depurar y entender. Solo migra a Time-Based si notas oscilaciones no deseadas en tus pruebas de carga masiva ante micro-cortes de red transitorios.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Setup -->
+        <section id="setup">
+            <h2>5. Configuración de un Proyecto Spring Boot con Resilience4j</h2>
+            <p>Configuremos una aplicación moderna de Spring Boot 3.x con las dependencias requeridas.</p>
+
+            <h3>Dependencias (Maven - pom.xml)</h3>
+            <pre><button class="copy-btn">Copiar</button><code><span class="comment">&lt;!-- Resilience4j Spring Boot Starter --&gt;</span>
+&lt;<span class="keyword">dependency</span>&gt;
+    &lt;<span class="keyword">groupId</span>&gt;io.github.resilience4j&lt;/<span class="keyword">groupId</span>&gt;
+    &lt;<span class="keyword">artifactId</span>&gt;resilience4j-spring-boot3&lt;/<span class="keyword">artifactId</span>&gt;
+    &lt;<span class="keyword">version</span>&gt;2.2.0&lt;/<span class="keyword">version</span>&gt;
+&lt;/<span class="keyword">dependency</span>&gt;
+
+<span class="comment">&lt;!-- Spring Boot Starter AOP (Requerido para la anotación) --&gt;</span>
+&lt;<span class="keyword">dependency</span>&gt;
+    &lt;<span class="keyword">groupId</span>&gt;org.springframework.boot&lt;/<span class="keyword">groupId</span>&gt;
+    &lt;<span class="keyword">artifactId</span>&gt;spring-boot-starter-aop&lt;/<span class="keyword">artifactId</span>&gt;
+&lt;/<span class="keyword">dependency</span>&gt;</code></pre>
+
+            <h3>Configuración en YAML (application.yml)</h3>
+            <pre><button class="copy-btn">Copiar</button><code><span class="keyword">resilience4j:</span>
+  <span class="keyword">circuitbreaker:</span>
+    <span class="keyword">configs:</span>
+      <span class="keyword">default:</span>
+        <span class="keyword">slidingWindowSize:</span> 100
+        <span class="keyword">slidingWindowType:</span> COUNT_BASED
+        <span class="keyword">minimumNumberOfCalls:</span> 10
+        <span class="keyword">failureRateThreshold:</span> 50
+        <span class="keyword">slowCallRateThreshold:</span> 75
+        <span class="keyword">slowCallDurationThreshold:</span> 2000s
+        <span class="keyword">waitDurationInOpenState:</span> 15000s
+        <span class="keyword">permittedNumberOfCallsInHalfOpenState:</span> 5
+        <span class="keyword">automaticTransitionFromOpenToHalfOpenEnabled:</span> true
+    <span class="keyword">instances:</span>
+      <span class="keyword">paymentServiceBreaker:</span>
+        <span class="keyword">baseConfig:</span> default
+        <span class="keyword">slidingWindowSize:</span> 20
+        <span class="keyword">failureRateThreshold:</span> 40</code></pre>
+        </section>
+
+        <!-- 6. Declarative -->
+        <section id="declarative">
+            <h2>6. Implementación Declarativa con `@CircuitBreaker` y Fallbacks</h2>
+            <p>Resilience4j proporciona un aspecto de Spring AOP que intercepta las llamadas anotadas con <code>@CircuitBreaker</code>.</p>
+
+            <pre><button class="copy-btn">Copiar</button><code><span class="annotation">@Service</span>
+<span class="keyword">public class</span> <span class="type">PaymentService</span> {
+
+    <span class="keyword">private final</span> <span class="type">RestTemplate</span> restTemplate;
+
+    <span class="annotation">@CircuitBreaker</span>(name = <span class="string">"paymentServiceBreaker"</span>, fallbackMethod = <span class="string">"processPaymentFallback"</span>)
+    <span class="keyword">public</span> <span class="type">String</span> processPayment(<span class="type">String</span> transactionId, <span class="keyword">double</span> amount) {
+        <span class="type">String</span> externalUrl = <span class="string">"https://api.external-payment.com/v1/charge"</span>;
+        <span class="keyword">return</span> restTemplate.postForObject(externalUrl, <span class="keyword">new</span> <span class="type">PaymentRequest</span>(transactionId, amount), <span class="type">String</span>.class);
+    }
+
+    <span class="comment">// Método de contingencia (fallback)</span>
+    <span class="keyword">public</span> <span class="type">String</span> processPaymentFallback(<span class="type">String</span> transactionId, <span class="keyword">double</span> amount, <span class="type">Throwable</span> exception) {
+        <span class="keyword">if</span> (exception <span class="keyword">instanceof</span> <span class="type">CallNotPermittedException</span>) {
+            <span class="keyword">return</span> <span class="string">"PAYMENT_SERVICE_UNAVAILABLE (Fallo Rápido)"</span>;
+        }
+        <span class="keyword">return</span> <span class="string">"PAYMENT_PENDING (Almacenado localmente para procesamiento diferido)"</span>;
+    }
+}</code></pre>
+
+            <div class="warning-box">
+                <p><b>Reglas Obligatorias para Firmas Fallback:</b> El método fallback debe residir en la misma clase, aceptar los mismos parámetros en el mismo orden más un parámetro final <code>Throwable</code>, y devolver el mismo tipo de retorno.</p>
+            </div>
+        </section>
+
+        <!-- 7. Advanced -->
+        <section id="advanced">
+            <h2>7. Configuración Avanzada: Gestión de Excepciones y Oyentes</h2>
+            <p>No todas las excepciones representan fallos del sistema o de infraestructura. Por ejemplo, los errores de negocio 4xx.</p>
+
+            <pre><button class="copy-btn">Copiar</button><code><span class="keyword">resilience4j.circuitbreaker:</span>
+  <span class="keyword">instances:</span>
+    <span class="keyword">orderServiceBreaker:</span>
+      <span class="keyword">recordExceptions:</span>
+        - org.springframework.web.client.HttpServerErrorException <span class="comment"># Errores 5xx</span>
+        - java.util.concurrent.TimeoutException
+      <span class="keyword">ignoreExceptions:</span>
+        - org.springframework.web.client.HttpClientErrorException <span class="comment"># Errores 4xx</span></code></pre>
+
+            <h3>Suscripción a Eventos de Transición de Estado</h3>
+            <pre><button class="copy-btn">Copiar</button><code><span class="annotation">@Configuration</span>
+<span class="keyword">public class</span> <span class="type">CircuitBreakerEventListener</span> {
+    <span class="annotation">@PostConstruct</span>
+    <span class="keyword">public void</span> registerListeners() {
+        registry.getAllCircuitBreakers().forEach(breaker -> {
+            breaker.getEventPublisher()
+                .onStateTransition(event -> log.error(<span class="string">"Transición: {}"</span>, event.getStateTransition()));
+        });
+    }
+}</code></pre>
+        </section>
+
+        <!-- 8. Programmatic -->
+        <section id="programmatic">
+            <h2>8. Uso Programático de Circuit Breakers</h2>
+            <p>La envoltura programática con lambdas ofrece un control absoluto sobre la ejecución y permite evitar los límites tradicionales del proxy de Spring AOP.</p>
+
+            <pre><button class="copy-btn">Copiar</button><code><span class="annotation">@Service</span>
+<span class="keyword">public class</span> <span class="type">ProgrammaticPaymentService</span> {
+    <span class="keyword">private final</span> <span class="type">CircuitBreaker</span> circuitBreaker;
+
+    <span class="keyword">public</span> <span class="type">String</span> processPayment(<span class="type">String</span> txId, <span class="keyword">double</span> amount) {
+        <span class="type">Supplier</span>&lt;<span class="type">String</span>&gt; paymentCall = () -> executePayment(txId, amount);
+        <span class="type">Supplier</span>&lt;<span class="type">String</span>&gt; decorated = <span class="type">CircuitBreaker</span>.decorateSupplier(circuitBreaker, paymentCall);
+        
+        <span class="keyword">return</span> <span class="type">Try</span>.ofSupplier(decorated)
+                .recover(throwable -> <span class="string">"FALLBACK_TRIGGERED"</span>)
+                .get();
+    }
+}</code></pre>
+        </section>
+
+        <!-- 9. Observability -->
+        <section id="observability">
+            <h2>9. Observabilidad, Métricas y Monitoreo en Producción</h2>
+            <p>Spring Boot Actuator se integra nativamente con Micrometer para exponer métricas exactas del estado de tus circuit breakers.</p>
+
+            <div class="card">
+                <h3>Métricas de Producción Clave</h3>
+                <ul>
+                    <li><code>resilience4j_circuitbreaker_state</code>: Estado actual (0 = CLOSED, 1 = OPEN, 2 = HALF-OPEN).</li>
+                    <li><code>resilience4j_circuitbreaker_calls</code>: Llamadas por tipo de resultado (successful, failed, not_permitted).</li>
+                    <li><code>resilience4j_circuitbreaker_failure_rate</code>: Tasa de fallos en tiempo real.</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- 10. Testing -->
+        <section id="testing">
+            <h2>10. Estrategias de Prueba (Unitarias, Integración y Simulación)</h2>
+            <p>Verificar las transiciones de estado programáticas mediante pruebas de integración robustas.</p>
+
+            <pre><button class="copy-btn">Copiar</button><code><span class="annotation">@SpringBootTest</span>
+<span class="keyword">class</span> <span class="type">PaymentServiceIntegrationTest</span> {
+    <span class="annotation">@Autowired</span> <span class="keyword">private</span> <span class="type">PaymentService</span> paymentService;
+    
+    <span class="annotation">@Test</span>
+    <span class="keyword">void</span> testCircuitBreakerTrips() {
+        <span class="comment">// Simular fallos repetidos</span>
+        when(restTemplate.postForObject(any(), any(), any()))
+            .thenThrow(<span class="keyword">new</span> <span class="type">RuntimeException</span>(<span class="string">"Network Error"</span>));
+
+        <span class="keyword">for</span> (<span class="keyword">int</span> i = <span class="number">0</span>; i < <span class="number">11</span>; i++) {
+            paymentService.processPayment(<span class="string">"tx"</span>, 10.0);
+        }
+
+        assertEquals(<span class="type">CircuitBreaker</span>.<span class="type">State</span>.OPEN, circuitBreaker.getState());
+    }
+}</code></pre>
+        </section>
+
+        <!-- 11. Best Practices -->
+        <section id="best-practices">
+            <h2>11. Buenas Prácticas en Producción y Errores Comunes</h2>
+            
+            <div class="warning-box">
+                <p><b>Evitar Autollamadas (Self-Invocation):</b> Invocar un método anotado con <code>@CircuitBreaker</code> desde dentro de la misma clase eludirá por completo el proxy AOP, haciendo que el disyuntor no se ejecute.</p>
+            </div>
+
+            <div class="success-box">
+                <p><b>Ajuste de Timeouts HTTP:</b> Mantenga los timeouts de lectura y conexión del cliente HTTP agresivos (ej. &lt; 2000ms) para que el disyuntor no quede retenido innecesariamente por hilos lentos.</p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Copy functionality for code blocks
+        document.querySelectorAll('.copy-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const code = btn.nextElementSibling.innerText;
+                navigator.clipboard.writeText(code).then(() => {
+                    btn.innerText = 'Copiado';
+                    setTimeout(() => btn.innerText = 'Copiar', 2000);
+                });
+            });
+        });
+
+        // Theme Toggle logic
+        const themeBtn = document.getElementById('theme-btn');
+        themeBtn.addEventListener('click', () => {
+            document.body.classList.toggle('light-mode');
+            if (document.body.classList.contains('light-mode')) {
+                themeBtn.innerText = 'Tema Oscuro';
+            } else {
+                themeBtn.innerText = 'Tema Claro';
+            }
+        });
+
+        // Sidebar Active Link styling based on scroll
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('aside a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active-link');
+                if (link.getAttribute('href').includes(current)) {
+                    link.classList.add('active-link');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

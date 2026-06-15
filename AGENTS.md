@@ -44,13 +44,17 @@ src/
 │       ├── index.mdx         # Homepage (template: splash)
 │       ├── ai/               # 9 documentos
 │       ├── linux/            # 12 documentos (dwm, bash, fonts, leftwm, proyectos, tips)
-│       ├── lenguajes/        # 6 documentos (flutter, general, google-maps, javascript)
+│       ├── lenguajes/        # 11 documentos (flutter, general, google-maps, javascript, java, elixir, comparativas)
 │       ├── arquitectura/     # 1 documento
 │       ├── docker/           # 2 documentos
 │       └── instalaciones/    # 1 documento
 ├── content.config.ts         # Config de colecciones (Astro 6+)
 └── (NO crear pages/)         # Starlight genera las páginas automáticamente
 ```
+
+### Learnings de Sesiones Anteriores
+
+Ver `LEARNINGS.md` en la raíz del proyecto — contiene patrones descubiertos en sesiones previas (ej: cómo servir HTML crudo, cómo agregar páginas al sidebar).
 
 ### Reglas Importantes
 
@@ -79,7 +83,9 @@ src/
 │   ├── Proyectos → SSH Config, Crear Clave SSH, Canvas Image Sync
 │   └── Tips → SSH sin clave, Super → Caps
 ├── Lenguajes
-│   ├── Flutter → Apuntes, Transbank
+│   ├── Flutter → Apuntes, Arquitectura Profesional, Transbank
+│   ├── Elixir → Token Cache, Dockerización, LiveView Google Maps
+│   ├── Java → Circuit Breaker (Resilience4j)
 │   ├── General, Google Maps, Javascript
 ├── Arquitectura → Caso DoorDash
 ├── Docker → BookStack, Affine
