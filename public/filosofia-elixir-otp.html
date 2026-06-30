@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Filosofía Elixir / OTP en autowebapp — Tellevo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* ── Variables ─────────────────────────────────────────────────────────── */
+    :root {
+      --primary:        oklch(53.24% 0.298 264.05);
+      --primary-dark:   oklch(32% 0.22 264.05);
+      --primary-light:  oklch(96% 0.04 264.05);
+      --accent:         oklch(71.41% 0.198 161.42);
+      --accent-light:   oklch(96% 0.04 161.42);
+      --text-main:      oklch(15% 0.015 295);
+      --text-muted:     oklch(42% 0.012 295);
+      --bg-body:        oklch(97.5% 0.002 295);
+      --bg-card:        oklch(100% 0 0);
+      --border:         oklch(88% 0.006 264);
+      --code-bg:        oklch(18% 0.025 264);
+      --code-text:      oklch(92% 0.012 264);
+      --yes-color:      oklch(52% 0.16 152);
+      --yes-bg:         oklch(95.5% 0.05 152);
+      --yes-border:     oklch(75% 0.12 152);
+      --partial-color:  oklch(55% 0.16 62);
+      --partial-bg:     oklch(96% 0.05 62);
+      --partial-border: oklch(75% 0.13 62);
+      --no-color:       oklch(48% 0.06 264);
+      --no-bg:          oklch(95% 0.012 264);
+      --no-border:      oklch(72% 0.04 264);
+    }
+
+    /* ── Reset & base ──────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 1rem;
+      line-height: 1.75;
+      color: var(--text-main);
+      background: var(--bg-body);
+    }
+
+    /* ── Hero ──────────────────────────────────────────────────────────────── */
+    .hero {
+      background: linear-gradient(135deg, oklch(18% 0.04 264) 0%, oklch(25% 0.06 264) 50%, oklch(22% 0.08 295) 100%);
+      color: white;
+      padding: 4rem 2rem 3.5rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 25% 40%, oklch(55% 0.3 264 / 0.15) 0%, transparent 60%),
+                  radial-gradient(circle at 75% 70%, oklch(70% 0.2 161 / 0.12) 0%, transparent 55%);
+      pointer-events: none;
+    }
+    .hero-inner { position: relative; z-index: 1; }
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+    }
+    .hero-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid;
+    }
+    .hero-badge.blue  { background: oklch(55% 0.3 264 / 0.2);  border-color: oklch(55% 0.3 264 / 0.4);  color: oklch(88% 0.08 264); }
+    .hero-badge.teal  { background: oklch(70% 0.2 161 / 0.2);  border-color: oklch(70% 0.2 161 / 0.4);  color: oklch(88% 0.08 161); }
+    .hero-badge.slate { background: oklch(50% 0.02 264 / 0.3); border-color: oklch(60% 0.02 264 / 0.5); color: oklch(85% 0.01 264); }
+
+    .hero h1 {
+      font-size: clamp(1.9rem, 4vw, 3rem);
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 1rem;
+      letter-spacing: -0.02em;
+    }
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(90deg, oklch(75% 0.18 264), oklch(78% 0.18 161));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-subtitle {
+      font-size: 1.1rem;
+      color: oklch(82% 0.03 264);
+      max-width: 640px;
+      margin: 0 auto;
+      font-weight: 400;
+    }
+
+    /* ── Layout ────────────────────────────────────────────────────────────── */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 1.5rem 5rem;
+    }
+
+    /* ── Intro callout ─────────────────────────────────────────────────────── */
+    .intro-callout {
+      background: linear-gradient(135deg, oklch(96% 0.04 264), oklch(97% 0.03 161));
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 0.75rem;
+      padding: 1.5rem 1.75rem;
+      margin: 2.5rem 0;
+    }
+    .intro-callout h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 0.5rem;
+    }
+    .intro-callout p {
+      color: var(--text-muted);
+      font-size: 0.97rem;
+    }
+    .intro-callout strong { color: var(--text-main); }
+
+    /* ── Summary table ─────────────────────────────────────────────────────── */
+    .summary-section { margin: 2rem 0 3rem; }
+    .summary-section h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 1rem;
+    }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-card);
+      border-radius: 0.75rem;
+      overflow: hidden;
+      box-shadow: 0 1px 4px oklch(0% 0 0 / 0.08);
+      font-size: 0.93rem;
+    }
+    .summary-table thead {
+      background: var(--primary-dark);
+      color: white;
+    }
+    .summary-table th {
+      padding: 0.8rem 1.1rem;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .summary-table td {
+      padding: 0.8rem 1.1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .summary-table tr:last-child td { border-bottom: none; }
+    .summary-table tr:hover td { background: var(--primary-light); }
+    .summary-table .concept-name { font-weight: 600; color: var(--text-main); }
+    .summary-table .concept-desc { color: var(--text-muted); font-size: 0.88rem; }
+
+    .verdict-badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid;
+      white-space: nowrap;
+    }
+    .verdict-badge.yes     { color: var(--yes-color);     background: var(--yes-bg);     border-color: var(--yes-border); }
+    .verdict-badge.partial { color: var(--partial-color); background: var(--partial-bg); border-color: var(--partial-border); }
+    .verdict-badge.no      { color: var(--no-color);      background: var(--no-bg);      border-color: var(--no-border); }
+
+    /* ── Section cards ─────────────────────────────────────────────────────── */
+    .concept-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 0.875rem;
+      margin-bottom: 2.25rem;
+      overflow: hidden;
+      box-shadow: 0 2px 8px oklch(0% 0 0 / 0.06);
+    }
+    .concept-section-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1.5rem 1.75rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .concept-icon {
+      font-size: 2rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .concept-title-area { flex: 1; }
+    .concept-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.25rem;
+    }
+    .concept-section h2 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+    .concept-section-body { padding: 1.5rem 1.75rem; }
+
+    /* ── Idea / Apply boxes ────────────────────────────────────────────────── */
+    .idea-box {
+      background: var(--primary-light);
+      border-left: 3px solid var(--primary);
+      border-radius: 0 0.5rem 0.5rem 0;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .idea-box .box-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 0.4rem;
+    }
+    .idea-box p { color: var(--text-muted); font-size: 0.95rem; margin: 0; }
+    .idea-box p + p { margin-top: 0.5rem; }
+    .idea-box ul { color: var(--text-muted); font-size: 0.95rem; padding-left: 1.25rem; margin-top: 0.5rem; }
+    .idea-box li { margin-bottom: 0.3rem; }
+
+    .apply-box {
+      background: var(--accent-light);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 0.5rem 0.5rem 0;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .apply-box .box-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: oklch(48% 0.14 161);
+      margin-bottom: 0.4rem;
+    }
+    .apply-box p { color: var(--text-muted); font-size: 0.95rem; margin: 0; }
+    .apply-box p + p { margin-top: 0.5rem; }
+    .apply-box ul { color: var(--text-muted); font-size: 0.95rem; padding-left: 1.25rem; margin-top: 0.5rem; }
+    .apply-box li { margin-bottom: 0.35rem; }
+
+    .honesty-box {
+      background: var(--partial-bg);
+      border-left: 3px solid var(--partial-color);
+      border-radius: 0 0.5rem 0.5rem 0;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .honesty-box .box-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--partial-color);
+      margin-bottom: 0.4rem;
+    }
+    .honesty-box p { color: var(--text-muted); font-size: 0.95rem; margin: 0; }
+    .honesty-box p + p { margin-top: 0.5rem; }
+    .honesty-box ul { color: var(--text-muted); font-size: 0.95rem; padding-left: 1.25rem; margin-top: 0.5rem; }
+    .honesty-box li { margin-bottom: 0.3rem; }
+
+    /* ── Code ──────────────────────────────────────────────────────────────── */
+    .code-ref {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 0.15em 0.45em;
+      border-radius: 0.3rem;
+      white-space: nowrap;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      color: var(--code-text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      padding: 1.1rem 1.25rem;
+      border-radius: 0.5rem;
+      overflow-x: auto;
+      margin: 0.75rem 0;
+    }
+    .code-block .comment { color: oklch(62% 0.04 264); font-style: italic; }
+    .code-block .keyword { color: oklch(72% 0.18 264); }
+    .code-block .string  { color: oklch(72% 0.14 152); }
+    .code-block .atom    { color: oklch(78% 0.15 62); }
+    .code-block .fn-name { color: oklch(80% 0.12 220); }
+
+    .evidence {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      background: oklch(97% 0.01 264);
+      border: 1px solid var(--border);
+      border-radius: 0.45rem;
+      padding: 0.65rem 0.9rem;
+      margin: 0.5rem 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .evidence::before { content: '📍'; flex-shrink: 0; }
+    .evidence strong { color: var(--text-main); }
+
+    /* ── Closing section ───────────────────────────────────────────────────── */
+    .closing-section {
+      background: linear-gradient(135deg, oklch(22% 0.04 264), oklch(28% 0.07 295));
+      color: white;
+      border-radius: 0.875rem;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      margin-top: 3rem;
+    }
+    .closing-section h2 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: white;
+      margin-bottom: 1rem;
+    }
+    .closing-section p {
+      color: oklch(82% 0.04 264);
+      max-width: 700px;
+      margin: 0 auto 1rem;
+      font-size: 0.97rem;
+      line-height: 1.8;
+    }
+    .closing-frase {
+      background: oklch(55% 0.3 264 / 0.2);
+      border: 1px solid oklch(55% 0.3 264 / 0.4);
+      border-radius: 0.5rem;
+      padding: 1rem 1.5rem;
+      margin: 1.25rem auto 0;
+      max-width: 720px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: oklch(92% 0.05 264);
+      font-style: italic;
+    }
+
+    /* ── Footer ────────────────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      margin-top: 1rem;
+    }
+    footer code { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+
+    /* ── Utility ───────────────────────────────────────────────────────────── */
+    p { margin-bottom: 0.75rem; color: var(--text-muted); }
+    p:last-child { margin-bottom: 0; }
+    ul { padding-left: 1.25rem; color: var(--text-muted); font-size: 0.95rem; }
+    li { margin-bottom: 0.3rem; }
+    strong { color: var(--text-main); font-weight: 600; }
+
+    @media (max-width: 600px) {
+      .hero { padding: 2.5rem 1.25rem 2rem; }
+      .container { padding: 0 1rem 3rem; }
+      .concept-section-body { padding: 1.1rem 1.1rem; }
+      .summary-table { font-size: 0.82rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── HERO ─────────────────────────────────────────────────────────────────── -->
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-badges">
+      <span class="hero-badge blue">Elixir / OTP</span>
+      <span class="hero-badge teal">Phoenix LiveView 1.1</span>
+      <span class="hero-badge slate">autowebapp — Tellevo</span>
+    </div>
+    <h1>Filosofía <em>Elixir / OTP</em><br>aplicada en autowebapp</h1>
+    <p class="hero-subtitle">
+      Los 6 conceptos fundamentales del ecosistema BEAM — qué significa cada uno,
+      dónde aparece en el código real y dónde (y por qué) se aplica distinto.
+    </p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ── INTRO CALLOUT ──────────────────────────────────────────────────────── -->
+  <div class="intro-callout">
+    <h2>⚠️ Dato clave antes de leer</h2>
+    <p>
+      <strong>autowebapp no tiene base de datos ni estado de dominio propio.</strong>
+      Es un frontend Phoenix LiveView <em>stateless</em>: todos los datos viven en microservicios
+      externos a los que pega por HTTP con <code class="code-ref">Req</code>.
+      Esto determina qué conceptos OTP aplican con fuerza, cuáles de forma parcial,
+      y cuáles están deliberadamente ausentes — no por descuido, sino porque no tiene
+      sentido tenerlos cuando no hay estado de dominio que custodiar.
+    </p>
+  </div>
+
+  <!-- ── TABLA RESUMEN ──────────────────────────────────────────────────────── -->
+  <div class="summary-section">
+    <h2>Resumen de conceptos</h2>
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th>Concepto</th>
+          <th>Veredicto</th>
+          <th>Nota</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div class="concept-name">Let it crash + Árbol de supervisión</div>
+            <div class="concept-desc">application.ex, supervision tree</div>
+          </td>
+          <td>
+            <span class="verdict-badge yes">✅ Infraestructura</span><br>
+            <span class="verdict-badge partial" style="margin-top:0.3rem">⚠️ Dominio defensivo</span>
+          </td>
+          <td class="concept-desc">El supervisor OTP existe y es real; el código de dominio es deliberadamente defensivo para no romper la UI del usuario.</td>
+        </tr>
+        <tr>
+          <td>
+            <div class="concept-name">Actor model / proceso por usuario</div>
+            <div class="concept-desc">LiveView como proceso BEAM</div>
+          </td>
+          <td><span class="verdict-badge yes">✅ Fuerte</span></td>
+          <td class="concept-desc">Cada LiveView conectada = 1 proceso BEAM independiente. 5.000 pasajeros = 5.000 procesos aislados.</td>
+        </tr>
+        <tr>
+          <td>
+            <div class="concept-name">Estado e inmutabilidad</div>
+            <div class="concept-desc">Agent, socket assigns</div>
+          </td>
+          <td><span class="verdict-badge yes">✅ Sí</span></td>
+          <td class="concept-desc">El <code class="code-ref">Agent</code> de Discovery y los assigns del socket son la reconciliación práctica entre inmutabilidad y estado mutable.</td>
+        </tr>
+        <tr>
+          <td>
+            <div class="concept-name">Behaviours / programar contra contratos</div>
+            <div class="concept-desc">client behaviour + _impl + Mox</div>
+          </td>
+          <td><span class="verdict-badge yes">✅ Intensivo</span></td>
+          <td class="concept-desc">Todos los clientes HTTP son behaviours puros, con impl real en producción y Mox mock en tests.</td>
+        </tr>
+        <tr>
+          <td>
+            <div class="concept-name">Concurrencia y scheduler del BEAM</div>
+            <div class="concept-desc">procesos baratos, preemptive, clustering</div>
+          </td>
+          <td>
+            <span class="verdict-badge yes">✅ Fundación</span><br>
+            <span class="verdict-badge partial" style="margin-top:0.3rem">⚠️ Clustering latente</span>
+          </td>
+          <td class="concept-desc">La concurrencia masiva se aprovecha implícitamente vía LiveView. DNSCluster está cableado pero en :ignore en dev.</td>
+        </tr>
+        <tr>
+          <td>
+            <div class="concept-name">PubSub / mensajería distribuida</div>
+            <div class="concept-desc">Phoenix.PubSub, notificaciones en tiempo real</div>
+          </td>
+          <td><span class="verdict-badge yes">✅ Fuerte</span></td>
+          <td class="concept-desc">Notificaciones duales: HTTP (persistencia) + PubSub (tiempo real). Topics por rol e ID de usuario.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       SECCIÓN 1: LET IT CRASH + ÁRBOLES DE SUPERVISIÓN
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <section class="concept-section">
+    <div class="concept-section-header">
+      <div class="concept-icon">💥</div>
+      <div class="concept-title-area">
+        <div class="concept-title-row">
+          <h2>Let it crash y Árboles de Supervisión</h2>
+          <span class="verdict-badge yes">✅ Infraestructura</span>
+          <span class="verdict-badge partial">⚠️ Dominio defensivo</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept-section-body">
+
+      <div class="idea-box">
+        <div class="box-label">La idea general</div>
+        <p>En el ecosistema Erlang/OTP, la filosofía <strong>"let it crash"</strong> dice: no programes defensivamente contra cada error posible. En cambio, deja que el proceso muera limpiamente, y que el supervisor lo reinicie en un estado conocido y consistente. El resultado es un sistema que se recupera solo, sin memoria corrompida ni estado parcial acumulado.</p>
+        <p>Un <strong>árbol de supervisión</strong> (<em>supervision tree</em>) define la estructura de recuperación: qué procesos existen, en qué orden se inician, y qué pasa cuando uno falla. Las tres estrategias principales son:</p>
+        <ul>
+          <li><strong><code class="code-ref">:one_for_one</code></strong> — solo el proceso que falló se reinicia. Los hermanos no se tocan.</li>
+          <li><strong><code class="code-ref">:one_for_all</code></strong> — si uno falla, todos los hermanos se reinician.</li>
+          <li><strong><code class="code-ref">:rest_for_one</code></strong> — si uno falla, se reinician él y todos los que vinieron después en el orden de inicio.</li>
+        </ul>
+      </div>
+
+      <div class="apply-box">
+        <div class="box-label">En autowebapp</div>
+        <p>La aplicación tiene un supervisor <code class="code-ref">:one_for_one</code> real con cinco hijos declarados en orden estricto de inicio:</p>
+        <ul>
+          <li><strong><code class="code-ref">AutowebappWeb.Telemetry</code></strong> — métricas del sistema.</li>
+          <li><strong><code class="code-ref">DNSCluster</code></strong> — clustering Erlang vía DNS.</li>
+          <li><strong><code class="code-ref">Phoenix.PubSub</code></strong> — bus de mensajes en tiempo real.</li>
+          <li><strong><code class="code-ref">Autowebapp.Shared.Discovery</code></strong> — Agent que resuelve URLs de microservicios al arrancar.</li>
+          <li><strong><code class="code-ref">AutowebappWeb.Endpoint</code></strong> — servidor HTTP, siempre el último para que todo esté listo antes de aceptar tráfico.</li>
+        </ul>
+        <p>El orden importa: con estrategia <code class="code-ref">:one_for_one</code> y arranque secuencial, si <code class="code-ref">Discovery</code> fallara al iniciar, el <code class="code-ref">Endpoint</code> no llegaría a arrancar.</p>
+        <div class="evidence"><strong><code class="code-ref">lib/autowebapp/application.ex:31–48</code></strong> — supervisor raíz de la aplicación</div>
+        <pre class="code-block"><code><span class="keyword">def</span> start(_type, _args) <span class="keyword">do</span>
+  children = [
+    AutowebappWeb.Telemetry,
+    {DNSCluster, query: Application.get_env(<span class="atom">:autowebapp</span>, <span class="atom">:dns_cluster_query</span>) || <span class="atom">:ignore</span>},
+    {Phoenix.PubSub, name: Autowebapp.PubSub},
+    Autowebapp.Shared.Discovery,
+    AutowebappWeb.Endpoint  <span class="comment"># siempre el último</span>
+  ]
+  opts = [strategy: <span class="atom">:one_for_one</span>, name: Autowebapp.Supervisor]
+  Supervisor.start_link(children, opts)
+<span class="keyword">end</span></code></pre>
+      </div>
+
+      <div class="honesty-box">
+        <div class="box-label">Honestidad: qué no aplica</div>
+        <p>El código de dominio y las LiveViews son <strong>deliberadamente defensivos</strong>, y eso es correcto:</p>
+        <ul>
+          <li>
+            <div class="evidence"><strong><code class="code-ref">lib/autowebapp/shared/notificaciones.ex:147–159</code></strong> — <code class="code-ref">pendientes/3</code> atrapa el error y devuelve <code class="code-ref">[]</code> "para no bloquear el mount". No deja morir la LiveView.</div>
+          </li>
+          <li>
+            <div class="evidence"><strong><code class="code-ref">lib/autowebapp/shared/discovery.ex:76–91</code></strong> — todo el acceso HTTP está envuelto en <code class="code-ref">{:ok, _}</code> / <code class="code-ref">{:error, _}</code> con manejo explícito en cada rama.</div>
+          </li>
+        </ul>
+        <p>¿Por qué? Porque cada LiveView <strong>es la sesión visible de un usuario real</strong>. Si una LiveView muere, ese usuario ve su pantalla romperse. El "let it crash" brilla en <em>workers</em> de fondo reemplazables —procesos que nadie ve directamente—, no en la interfaz interactiva de alguien.</p>
+        <p>La decisión es filosóficamente coherente con OTP, no un rechazo de él: se supervisa la infraestructura con confianza, y se protege la experiencia de usuario con manejo explícito de errores.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       SECCIÓN 2: ACTOR MODEL / PROCESO POR USUARIO
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <section class="concept-section">
+    <div class="concept-section-header">
+      <div class="concept-icon">🎭</div>
+      <div class="concept-title-area">
+        <div class="concept-title-row">
+          <h2>Actor Model: Un Proceso por Usuario</h2>
+          <span class="verdict-badge yes">✅ Fuerte</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept-section-body">
+      <div class="idea-box">
+        <div class="box-label">La idea general</div>
+        <p>En el modelo de actores, la unidad fundamental de computación es el <strong>proceso</strong> (no el hilo del OS). Cada proceso:</p>
+        <ul>
+          <li>Tiene su propia memoria (heap) — no comparte nada con otros procesos.</li>
+          <li>Solo puede comunicarse enviando <strong>mensajes</strong> a otros procesos, de forma asíncrona, que llegan al <em>mailbox</em> del destinatario.</li>
+          <li>Si un proceso muere, su memoria desaparece sin afectar a nadie más.</li>
+        </ul>
+        <p>En el BEAM (la VM de Erlang/Elixir), crear un proceso es extremadamente barato: ~2 KB de memoria inicial y microsegundos de tiempo de creación. Millones de procesos coexistiendo es completamente normal.</p>
+      </div>
+
+      <div class="apply-box">
+        <div class="box-label">En autowebapp</div>
+        <p><strong>Cada LiveView conectada es un proceso BEAM.</strong> Cuando un pasajero abre el navegador en <code class="code-ref">/pasajero/buscar</code>, el servidor crea un proceso GenServer específico para esa conexión WebSocket. Si 5.000 pasajeros están conectados simultáneamente, hay 5.000 procesos LiveView independientes. Si el proceso de uno muere, los otros 4.999 ni se enteran.</p>
+        <p>La comunicación por mensajes es exactamente lo que ocurre con el sistema de notificaciones. El ciclo completo es:</p>
+
+        <div class="evidence"><strong>1. Suscripción al montar</strong> — <code class="code-ref">lib/autowebapp/shared/notificaciones.ex:80–82</code><br>Cada LiveView se suscribe a su topic personal al inicializarse:</div>
+        <pre class="code-block"><code><span class="keyword">def</span> subscribe(rol, id) <span class="keyword">do</span>
+  Phoenix.PubSub.subscribe(@pubsub, topic(rol, id))
+<span class="keyword">end</span></code></pre>
+
+        <div class="evidence"><strong>2. Broadcast al ocurrir un evento</strong> — <code class="code-ref">lib/autowebapp/shared/notificaciones.ex:118–122</code><br>Cuando el conductor acepta un viaje, la app hace broadcast. El mensaje llega al mailbox del proceso LiveView del pasajero:</div>
+        <pre class="code-block"><code>Phoenix.PubSub.broadcast(
+  @pubsub,
+  topic(rol, id),
+  {:nueva_notificacion, notificacion}
+)</code></pre>
+
+        <div class="evidence"><strong>3. Recepción en el mailbox</strong> — LiveView del pasajero<br>El <code class="code-ref">handle_info/2</code> recoge el mensaje del mailbox y actualiza la UI sin que el cliente haya preguntado nada:</div>
+        <pre class="code-block"><code><span class="keyword">def</span> handle_info({:nueva_notificacion, notif}, socket) <span class="keyword">do</span>
+  {:noreply, update(socket, :notificaciones, &amp;[notif | &amp;1])}
+<span class="keyword">end</span></code></pre>
+      </div>
+
+      <p>Este ciclo — <strong>subscribe → broadcast → handle_info</strong> — es el actor model en estado puro: procesos con mailboxes, comunicación asíncrona por mensajes y memoria completamente aislada. El pasajero no "consulta" periódicamente si hay novedades; el mensaje llega solo cuando hay algo que decirle. Y lo más importante: el fallo de cualquier proceso individual no afecta en absoluto a los demás usuarios ni al sistema global.</p>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       SECCIÓN 3: ESTADO E INMUTABILIDAD
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <section class="concept-section">
+    <div class="concept-section-header">
+      <div class="concept-icon">🧊</div>
+      <div class="concept-title-area">
+        <div class="concept-title-row">
+          <h2>Estado e Inmutabilidad: OTP Reconcilia Ambos</h2>
+          <span class="verdict-badge yes">✅ Sí</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept-section-body">
+
+      <div class="idea-box">
+        <div class="box-label">La idea general</div>
+        <p>En Elixir, <strong>todos los datos son inmutables</strong>: una vez creada una estructura, no puede modificarse. Si "modificas" un mapa, Elixir crea un mapa nuevo con el cambio, compartiendo partes del original (persistent data structures). Esto elimina los bugs de estado compartido y hace el código predecible.</p>
+        <p>Pero hay una paradoja: las aplicaciones reales necesitan <strong>estado que cambie</strong>. ¿Cómo reconciliar ambos?</p>
+        <p>OTP lo resuelve con <strong>procesos con estado</strong>: un proceso (<code class="code-ref">GenServer</code>, <code class="code-ref">Agent</code>) custodia un valor que va cambiando con el tiempo. Los datos que guarda son inmutables en cada momento, pero el proceso puede <em>reemplazarlos</em> con un valor nuevo. El proceso es el "guardián" del estado mutable — y como es el único que puede acceder a su propia memoria, no hay condiciones de carrera.</p>
+        <p><code class="code-ref">Agent</code> es el caso más simple: un proceso cuyo único trabajo es guardar un valor y devolverlo cuando se le pide.</p>
+      </div>
+
+      <div class="apply-box">
+        <div class="box-label">En autowebapp</div>
+
+        <p><strong>a) El Agent de Discovery</strong></p>
+        <p><code class="code-ref">Autowebapp.Shared.Discovery</code> es el ejemplo más limpio de este patrón. Inicia con estado <code class="code-ref">nil</code> (sin configuración cargada) y lo reemplaza tras el primer fetch HTTP exitoso.</p>
+
+        <p>Arranque del Agent con estado inicial <code class="code-ref">nil</code>:</p>
+        <pre class="code-block"><code><span class="keyword">use</span> Agent
+
+<span class="keyword">def</span> start_link(_opts) <span class="keyword">do</span>
+  Agent.start_link(<span class="keyword">fn</span> -> nil <span class="keyword">end</span>, name: __MODULE__)
+<span class="keyword">end</span></code></pre>
+        <div class="evidence"><code class="code-ref">lib/autowebapp/shared/discovery.ex:34,48–49</code></div>
+
+        <p>Primera llamada a <code class="code-ref">get_config/0</code>: descarga las URLs de los microservicios y las almacena en el Agent:</p>
+        <pre class="code-block"><code><span class="keyword">def</span> get_config(force_reload \\ false) <span class="keyword">do</span>
+  cached = <span class="keyword">if</span> force_reload, do: nil, else: Agent.get(__MODULE__, &amp; &amp;1)
+  <span class="keyword">if</span> cached <span class="keyword">do</span>
+    {:ok, cached}
+  <span class="keyword">else</span>
+    <span class="keyword">case</span> client.fetch_config() <span class="keyword">do</span>
+      {:ok, data} ->
+        <span class="keyword">case</span> parse_and_validate(data) <span class="keyword">do</span>
+          {:ok, config} ->
+            Agent.update(__MODULE__, <span class="keyword">fn</span> _ -> config <span class="keyword">end</span>)  <span class="comment"># ← estado mutable</span>
+            {:ok, config}
+          <span class="comment"># ...</span>
+        <span class="keyword">end</span>
+    <span class="keyword">end</span>
+  <span class="keyword">end</span>
+<span class="keyword">end</span></code></pre>
+        <div class="evidence"><code class="code-ref">lib/autowebapp/shared/discovery.ex:66–81</code></div>
+
+        <p>El flujo de estado es: <code class="code-ref">nil</code> → fetch HTTP → <code class="code-ref">%Config{core: ..., pagos: ..., login: ..., htmls: ..., images: ...}</code>. A partir de ahí, cada LiveView llama <code class="code-ref">get_config/0</code> y obtiene la caché sin volver a hacer HTTP.</p>
+
+        <hr style="border: none; border-top: 1px solid rgba(0,0,0,0.08); margin: 1.25rem 0;">
+
+        <p><strong>b) Socket assigns: inmutabilidad en LiveView</strong></p>
+        <p>Los assigns del socket siguen el mismo principio. En LiveView, el socket es una <strong>struct inmutable</strong>. Cuando "asignas" algo, creas un socket nuevo con ese valor; el original nunca se modifica. Esto hace que el estado del socket sea trazable y libre de efectos secundarios ocultos.</p>
+
+        <pre class="code-block"><code><span class="comment"># Cada assign/3 devuelve un socket NUEVO — el anterior no se toca</span>
+socket =
+  socket
+  |> assign(:app_state, app_state)
+  |> assign(:current_user_id, usuario_id)
+  |> assign(:app_role, app_role)</code></pre>
+        <div class="evidence"><code class="code-ref">lib/autowebapp_web/live_auth.ex:165–169</code></div>
+
+        <p>La cadena de pipes es azúcar sintáctico: cada llamada recibe el socket devuelto por la anterior y produce uno nuevo. Puedes razonar sobre el estado final del socket leyendo las líneas de arriba hacia abajo, sin preocuparte por mutaciones ocultas en otro hilo.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       SECCIÓN 4: BEHAVIOURS / CONTRATOS
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <section class="concept-section">
+    <div class="concept-section-header">
+      <div class="concept-icon">📋</div>
+      <div class="concept-title-area">
+        <div class="concept-title-row">
+          <h2>Behaviours: Programar Contra Contratos</h2>
+          <span class="verdict-badge yes">✅ Intensivo</span>
+          <span class="verdict-badge no">❌ GenServer/GenStage — a propósito</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept-section-body">
+
+      <div class="idea-box">
+        <div class="box-label">La idea general</div>
+        <p>Un <strong>behaviour</strong> en Elixir es un contrato: define qué funciones deben existir (con <code class="code-ref">@callback</code>) sin implementar ninguna. Los módulos que declaran <code class="code-ref">@behaviour ModuloContrato</code> prometen implementar todas esas callbacks. Si no lo hacen, el compilador advierte. Es el equivalente a una <em>interface</em> en otros lenguajes, pero nativo al lenguaje y verificado en tiempo de compilación.</p>
+        <p><strong>GenServer</strong> es el behaviour más fundamental de OTP: define el ciclo de vida de un proceso servidor (<code class="code-ref">init/1</code>, <code class="code-ref">handle_call/3</code>, <code class="code-ref">handle_cast/2</code>, <code class="code-ref">handle_info/2</code>, <code class="code-ref">terminate/2</code>). Encapsula el loop <code class="code-ref">receive</code> de Erlang y las respuestas al supervisor.</p>
+        <p><strong>GenStage</strong> es para pipelines con backpressure: productor → consumidor, con control de demanda explícito.</p>
+      </div>
+
+      <div class="apply-box">
+        <div class="box-label">En autowebapp</div>
+        <p>El patrón dominante de la aplicación es: <strong>cada cliente HTTP es un behaviour puro + una implementación real (<code class="code-ref">_impl</code>) + un mock de test (<code class="code-ref">_mock</code>)</strong>. El código de dominio solo conoce el contrato; nunca sabe si habla con HTTP real o con un mock.</p>
+
+        <p><strong>Ejemplo: behaviour puro sin implementación</strong></p>
+        <div class="evidence"><code class="code-ref">lib/autowebapp/clients/login_client.ex</code></div>
+        <pre class="code-block"><code><span class="keyword">defmodule</span> Autowebapp.Clients.LoginClient <span class="keyword">do</span>
+  @callback fetch_logos(login_url :: String.t()) ::
+    {:ok, list(map())} | {:error, any()}
+
+  @callback valida_existencia_habilitacion_correo(
+    login_url :: String.t(),
+    correo :: String.t(),
+    id_app :: String.t(),
+    enterprise_id :: integer()
+  ) :: {:ok, map()} | {:error, any()}
+
+  @callback valida_pin_email(
+    login_url :: String.t(),
+    pin :: String.t(),
+    correo :: String.t(),
+    id_app :: String.t()
+  ) :: {:ok, map()} | {:error, any()}
+
+  @callback obtener_usuario_token(
+    login_url :: String.t(),
+    token :: String.t()
+  ) :: {:ok, map()} | {:error, any()}
+<span class="keyword">end</span></code></pre>
+
+        <p>Existen <strong>8 behaviours</strong> de este tipo en la aplicación: <code class="code-ref">discovery_client</code>, <code class="code-ref">login_client</code>, <code class="code-ref">viaje_client</code>, <code class="code-ref">pasajero_client</code>, <code class="code-ref">conductor_client</code>, <code class="code-ref">pagos_client</code>, <code class="code-ref">notificacion_client</code>, <code class="code-ref">htmls_client</code>.</p>
+
+        <p><strong>Resolución runtime: producción vs. test</strong></p>
+        <div class="evidence"><code class="code-ref">lib/autowebapp/shared/notificaciones.ex:184–190</code></div>
+        <pre class="code-block"><code><span class="keyword">defp</span> notificacion_client <span class="keyword">do</span>
+  Application.get_env(
+    <span class="atom">:autowebapp</span>,
+    <span class="atom">:notificacion_client</span>,
+    Autowebapp.Clients.NotificacionClientImpl
+  )
+<span class="keyword">end</span></code></pre>
+        <p>En producción devuelve <code class="code-ref">NotificacionClientImpl</code> (HTTP real). En tests, <code class="code-ref">config/test.exs</code> inyecta <code class="code-ref">NotificacionClientMock</code> generado por Mox. El código de dominio nunca distingue entre ambos — solo conoce el contrato del behaviour.</p>
+
+        <p><strong>Definición de mocks en test</strong></p>
+        <div class="evidence"><code class="code-ref">test/test_helper.exs</code></div>
+        <pre class="code-block"><code>Mox.defmock(Autowebapp.Clients.LoginClientMock,
+  <span class="atom">for:</span> Autowebapp.Clients.LoginClient)
+Mox.defmock(Autowebapp.Clients.NotificacionClientMock,
+  <span class="atom">for:</span> Autowebapp.Clients.NotificacionClient)
+<span class="comment"># ...ídem para los 7 clients restantes</span></code></pre>
+        <p>Mox valida en tiempo de compilación que el mock implementa exactamente las callbacks del behaviour. Si el contrato cambia, los mocks fallan — no los tests en silencio.</p>
+      </div>
+
+      <div class="honesty-box">
+        <div class="box-label">Por qué no hay GenServer de dominio ni GenStage — y por qué eso es correcto</div>
+        <p><strong>GenServer de dominio: ausente a propósito.</strong> Un GenServer de negocio custodiaría estado de dominio en memoria. Pero en <code class="code-ref">autowebapp</code>, el estado de negocio no vive aquí: vive en los microservicios externos. No hay sesiones de usuario que mantener localmente, no hay colas de pedidos, no hay contadores globales. No existe nada que custodiar. Añadir un GenServer de dominio solo crearía un cuello de botella sin justificación.</p>
+        <p>Lo único que existe es un <code class="code-ref">Agent</code> (que internamente es un GenServer degenerado de un solo estado), usado para almacenamiento auxiliar puntual, no para orquestar lógica de negocio.</p>
+        <p><strong>GenStage: no aplica.</strong> No hay pipelines de procesamiento de datos, ni flujos productor-consumidor, ni necesidad de backpressure. La app es esencialmente un proxy HTTP que transforma y agrega respuestas de microservicios. El modelo request-response de Phoenix es suficiente.</p>
+        <p>Reconocer cuándo <em>no</em> usar una herramienta de OTP es tan importante como saber cuándo usarla.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       SECCIÓN 5: CONCURRENCIA Y SCHEDULER DEL BEAM
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <section class="concept-section">
+    <div class="concept-section-header">
+      <div class="concept-icon">⚡</div>
+      <div class="concept-title-area">
+        <div class="concept-title-row">
+          <h2>Concurrencia y el Scheduler del BEAM</h2>
+          <span class="verdict-badge yes">✅ Fundación</span>
+          <span class="verdict-badge partial">⚠️ Clustering latente</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept-section-body">
+
+      <div class="idea-box">
+        <div class="box-label">La idea general</div>
+        <p>El BEAM (Bogdan/Björn's Erlang Abstract Machine) tiene un modelo de concurrencia único que lo distingue radicalmente de los runtimes convencionales:</p>
+        <ul>
+          <li><strong>Procesos ultra-ligeros:</strong> no son threads del OS. Un proceso BEAM arranca con ~2 KB de RAM (frente a los ~8 MB de un thread OS típico). Crear millones de ellos es rutinario y barato.</li>
+          <li><strong>Scheduler preemptivo por reducciones:</strong> cada proceso recibe una cuota de ~2.000 reducciones (operaciones básicas) antes de ser pausado y devuelto a la cola. Ningún proceso puede monopolizar la CPU, incluso dentro de un loop infinito — el scheduler lo expulsa sin que el proceso lo sepa.</li>
+          <li><strong>Múltiples schedulers:</strong> el BEAM crea tantos schedulers como núcleos lógicos tenga la máquina. Cada scheduler corre en un thread OS y distribuye los procesos BEAM entre sí de forma automática y transparente.</li>
+          <li><strong>GC por proceso:</strong> cada proceso tiene su propio heap y su propia garbage collection. No existe un stop-the-world global. La GC de un proceso no pausa a ningún otro proceso del sistema.</li>
+          <li><strong>Hot code reload:</strong> el BEAM soporta reemplazar módulos en ejecución sin detener el sistema. Phoenix expone esto a través del callback <code class="code-ref">config_change/3</code>, que se invoca automáticamente cuando la configuración del endpoint cambia en caliente durante desarrollo.</li>
+        </ul>
+      </div>
+
+      <div class="apply-box">
+        <div class="box-label">En autowebapp</div>
+
+        <p><strong>Concurrencia implícita sin configuración especial</strong></p>
+        <p>La concurrencia masiva del BEAM es la <strong>fundación implícita</strong> de todo lo que hace <code class="code-ref">autowebapp</code>. No hay código que la "active" — simplemente está ahí por el hecho de usar Phoenix LiveView. Cuando 5.000 pasajeros están conectados a <code class="code-ref">/pasajero/viaje_activo</code>, el BEAM está manejando al menos 5.000 procesos LiveView en paralelo, más los procesos de socket, los supervisores, el PubSub, el Agent de Discovery, la telemetría... todo concurrente, sin que ningún proceso bloquee a otro.</p>
+
+        <p><strong>Hot reload vía <code class="code-ref">config_change/3</code></strong></p>
+        <p>Phoenix llama automáticamente a este callback cuando la configuración del endpoint cambia en caliente en desarrollo, sin reiniciar la aplicación completa:</p>
+        <pre class="code-block"><code>@impl true
+<span class="keyword">def</span> config_change(changed, _new, removed) <span class="keyword">do</span>
+  AutowebappWeb.Endpoint.config_change(changed, removed)
+  :ok
+<span class="keyword">end</span></code></pre>
+        <div class="evidence"><code class="code-ref">lib/autowebapp/application.ex:55–58</code> — callback estándar de OTP <code class="code-ref">Application</code>, delegado al Endpoint de Phoenix para que actualice su configuración interna sin bajar los sockets activos.</div>
+      </div>
+
+      <div class="honesty-box">
+        <div class="box-label">Honestidad: clustering cableado, no ejercitado</div>
+        <p><code class="code-ref">DNSCluster</code> está presente en el árbol de supervisión de <code class="code-ref">application.ex:36</code>, pero configurado con <code class="code-ref">:ignore</code> en desarrollo:</p>
+        <pre class="code-block"><code>{DNSCluster, query: Application.get_env(<span class="atom">:autowebapp</span>, <span class="atom">:dns_cluster_query</span>) || <span class="atom">:ignore</span>}</code></pre>
+        <p>Esto significa que la infraestructura para conectar nodos Erlang en un cluster distribuido — donde los procesos pueden verse entre máquinas y el PubSub funciona <em>across nodes</em> — <strong>está lista en la app, pero en modo standby</strong>. Solo necesita que se defina <code class="code-ref">dns_cluster_query</code> en la configuración de producción para activarse. Hasta entonces, <code class="code-ref">DNSCluster</code> arranca, recibe <code class="code-ref">:ignore</code> y se detiene silenciosamente. Es concurrencia distribuida que existe en el código pero no en el runtime actual.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       SECCIÓN 6: PUBSUB / MENSAJERÍA DISTRIBUIDA
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <section class="concept-section">
+    <div class="concept-section-header">
+      <div class="concept-icon">📡</div>
+      <div class="concept-title-area">
+        <div class="concept-title-row">
+          <h2>PubSub: Mensajería en Tiempo Real</h2>
+          <span class="verdict-badge yes">✅ Fuerte</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="concept-section-body">
+
+      <div class="idea-box">
+        <div class="box-label">La idea general</div>
+        <p><strong>Phoenix.PubSub</strong> es un sistema de mensajería publish/subscribe construido sobre los primitivos nativos del BEAM. El modelo es directo: los procesos se <strong>suscriben</strong> a un <em>topic</em> (una cadena que identifica un canal), y cualquier proceso puede hacer <strong>broadcast</strong> a ese topic. Todos los suscriptores reciben el mensaje directamente en su mailbox.</p>
+        <p>En un cluster Erlang/OTP, el PubSub enruta automáticamente los mensajes al nodo correcto sin configuración adicional — la distribución es transparente para el código de aplicación.</p>
+        <p>La diferencia fundamental respecto a un event bus de otros lenguajes es que aquí <strong>no hay locks ni memoria compartida</strong>. Cada proceso es un actor aislado con su propio mailbox. El PubSub es simplemente una capa de direccionamiento sobre el paso de mensajes que el BEAM ya provee de forma nativa — lo que lo hace extremadamente eficiente y libre de condiciones de carrera por diseño.</p>
+      </div>
+
+      <div class="apply-box">
+        <div class="box-label">En autowebapp: el sistema de notificaciones de viaje</div>
+
+        <p>Este es el concepto más rico de la app, con un patrón especialmente elegante que combina persistencia HTTP con entrega en tiempo real.</p>
+
+        <p><strong>1. Registro del bus en el árbol de supervisión</strong></p>
+        <div class="evidence"><code class="code-ref">lib/autowebapp/application.ex:38</code> — el bus se levanta como proceso supervisado antes que el Endpoint, con nombre global <code class="code-ref">Autowebapp.PubSub</code>:</div>
+        <pre class="code-block"><code>{Phoenix.PubSub, name: Autowebapp.PubSub}</code></pre>
+
+        <p><strong>2. Naming centralizado de topics</strong></p>
+        <div class="evidence"><code class="code-ref">lib/autowebapp/shared/notificaciones.ex:62–63</code> — un módulo centralizado define <em>todas</em> las cadenas de topic. Nadie en la app escribe estas strings directamente:</div>
+        <pre class="code-block"><code><span class="keyword">def</span> topic(<span class="string">"A"</span>, id), do: <span class="string">"conductor:#{id}"</span>
+<span class="keyword">def</span> topic(<span class="string">"P"</span>, id), do: <span class="string">"pasajero:#{id}"</span></code></pre>
+        <p>Solo se llama <code class="code-ref">Notificaciones.topic(rol, id)</code>. Si mañana cambia el formato del topic, hay un único lugar donde actualizar.</p>
+
+        <p><strong>3. Suscripción en el mount de la LiveView</strong></p>
+        <div class="evidence"><code class="code-ref">lib/autowebapp/shared/notificaciones.ex:80–82</code> — la suscripción se hace dentro de <code class="code-ref">if connected?(socket)</code> para evitar la suscripción doble durante el dead render inicial del servidor:</div>
+        <pre class="code-block"><code><span class="keyword">def</span> subscribe(rol, id) <span class="keyword">do</span>
+  Phoenix.PubSub.subscribe(@pubsub, topic(rol, id))
+<span class="keyword">end</span></code></pre>
+
+        <p><strong>4. Broadcast al ocurrir un evento — el patrón dual</strong></p>
+        <div class="evidence"><code class="code-ref">lib/autowebapp/shared/notificaciones.ex:105–128</code> — el corazón del sistema: primero persiste, luego notifica en tiempo real:</div>
+        <pre class="code-block"><code><span class="keyword">def</span> notificar(core_url, attrs) <span class="keyword">do</span>
+  client = notificacion_client()
+  <span class="keyword">case</span> client.crear(core_url, attrs) <span class="keyword">do</span>
+    {:ok, notificacion} ->
+      rol = Map.get(attrs, <span class="atom">:destinatario_rol</span>)
+      id  = Map.get(attrs, <span class="atom">:destinatario_id</span>)
+      Phoenix.PubSub.broadcast(
+        @pubsub,
+        topic(rol, id),
+        {:nueva_notificacion, notificacion}
+      )
+      {:ok, notificacion}
+    {:error, reason} = error ->
+      Logger.error(<span class="string">"[Notificaciones] Error: #{inspect(reason)}"</span>)
+      error
+  <span class="keyword">end</span>
+<span class="keyword">end</span></code></pre>
+
+        <ul>
+          <li><strong>Paso 1 — persistencia HTTP:</strong> la notificación se crea en <code class="code-ref">core-empresas</code> vía HTTP antes de cualquier broadcast. Garantía: el usuario la verá aunque cierre la app y vuelva más tarde.</li>
+          <li><strong>Paso 2 — broadcast PubSub (best-effort):</strong> solo se ejecuta si la persistencia fue exitosa. Si el usuario está conectado, recibe la notificación al instante. Si no hay nadie suscrito, el mensaje se descarta silenciosamente — sin errores, sin reintentos necesarios.</li>
+        </ul>
+
+        <p><strong>5. Recepción en el handle_info de la LiveView</strong></p>
+        <p>El proceso LiveView del conductor o pasajero recibe el mensaje en su mailbox, actualiza sus assigns y Phoenix re-renderiza únicamente los componentes que cambiaron:</p>
+        <pre class="code-block"><code><span class="keyword">def</span> handle_info({:nueva_notificacion, notif}, socket) <span class="keyword">do</span>
+  {:noreply, update(socket, :notificaciones, &amp;[notif | &amp;1])}
+<span class="keyword">end</span></code></pre>
+      </div>
+
+      <p>Lo elegante de este diseño es la <strong>separación clara de responsabilidades</strong>: el naming centralizado protege contra strings dispersas, el patrón dual garantiza que la persistencia siempre precede al tiempo real, y el broadcast es inherentemente <em>fire-and-forget</em> — si el destinatario está offline, simplemente no hay nadie escuchando y el sistema sigue funcionando sin bloquearse. Es el actor model aplicado de forma práctica: cada proceso vive su propio ciclo de vida y la comunicación nunca requiere que ambos extremos estén sincronizados al mismo tiempo.</p>
+
+    </div>
+  </section>
+
+  <!-- ── CIERRE ─────────────────────────────────────────────────────────────── -->
+  <div class="closing-section">
+    <h2>Síntesis</h2>
+    <p>
+      <strong>autowebapp</strong> aprovecha con fuerza la mitad <em>concurrencia y aislamiento</em>
+      de OTP — actor model, procesos por usuario, PubSub, behaviours, Agent — y aplica
+      poco la mitad <em>"let it crash / resiliencia por reinicio"</em>, y eso es correcto.
+    </p>
+    <p>
+      "Let it crash" brilla en workers de fondo reemplazables, donde matar y reiniciar un proceso
+      no tiene costo visible para el usuario. En un frontend interactivo, dejar morir la LiveView
+      de alguien es dejar que su pantalla se rompa. Por eso el código de dominio es deliberadamente
+      defensivo con tuplas <code class="code-ref">{:ok, _}</code> / <code class="code-ref">{:error, _}</code>
+      y fallbacks seguros. No es una omisión filosófica — es la filosofía aplicada correctamente
+      al contexto.
+    </p>
+    <div class="closing-frase">
+      "La filosofía OTP no es un dogma. Es un conjunto de herramientas: usas las que encajan
+      con el dominio, y entiendes por qué no usas las otras."
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<footer>
+  Generado para <strong>Tellevo / autowebapp</strong> ·
+  Elixir ~&gt; 1.15, Phoenix 1.8.4, LiveView 1.1.0 ·
+  <code>autowebapp/docs/htmls/filosofia-elixir-otp.html</code>
+</footer>
+
+</body>
+</html>
