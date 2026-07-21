@@ -1,18 +1,56 @@
 ---
-const modules = [
+const featured = [
   {
-    title: "Inteligencia Artificial",
-    description: "Agent Zero, Aider, Fabric, Ollama local y orquestación con n8n.",
-    icon: "🧠",
-    count: "09",
-    href: "/ai/agent-zero/",
+    title: "Arquitectura Profesional en Flutter",
+    description:
+      "Feature-First Atomic Clean Architecture para Flutter 3.5+ — el documento más completo del sitio.",
+    tag: "Flutter",
+    href: "/lenguajes/flutter/arquitectura-profesional/",
   },
   {
-    title: "Linux & DWM",
-    description: "Configuración de dwm, picom, chadwm, scripts bash y tips.",
-    icon: "🖥️",
-    count: "12",
-    href: "/linux/dwm/configuracion/",
+    title: "El Conflicto de Soberanía en el DOM",
+    description:
+      "Google Maps dentro de Phoenix LiveView: aislar la reactividad para que un SDK de terceros no destruya el DOM.",
+    tag: "Elixir",
+    href: "/lenguajes/elixir/liveview-google-maps/",
+  },
+  {
+    title: "Java vs Elixir: Envío de Correos",
+    description:
+      "La misma funcionalidad implementada en Spring Boot y en Phoenix/Swoosh, comparada con código real.",
+    tag: "Comparativa",
+    href: "/lenguajes/comparativas/java-vs-elixir-email/",
+  },
+  {
+    title: "Filosofía Elixir / OTP",
+    description:
+      "Los 6 conceptos fundamentales del ecosistema BEAM y cómo aparecen en un frontend LiveView stateless.",
+    tag: "Elixir",
+    href: "/lenguajes/elixir/filosofia-otp/",
+  },
+  {
+    title: "Circuit Breaker (Resilience4j)",
+    description:
+      "Guía definitiva de Circuit Breakers en Spring Boot: estados, configuración y patrones de resiliencia.",
+    tag: "Java",
+    href: "/lenguajes/java/spring-boot/circuit-breaker/",
+  },
+  {
+    title: "Transbank en Flutter",
+    description:
+      "Integración del medio de pago Webpay en una app Flutter real, de la creación de la transacción al commit.",
+    tag: "Flutter",
+    href: "/lenguajes/flutter/transbank/",
+  },
+];
+
+const modules = [
+  {
+    title: "Lenguajes",
+    description: "Flutter, Elixir/OTP, Java Spring Boot y comparativas con código real.",
+    icon: "⚡",
+    count: "09",
+    href: "/lenguajes/flutter/arquitectura-profesional/",
   },
   {
     title: "Arquitectura",
@@ -22,11 +60,18 @@ const modules = [
     href: "/arquitectura/caso-doordash-microservices/",
   },
   {
-    title: "Lenguajes",
-    description: "JavaScript, Flutter, Dart y Google Maps API.",
-    icon: "⚡",
-    count: "05",
-    href: "/lenguajes/flutter/apuntes/",
+    title: "Inteligencia Artificial",
+    description: "Radar de herramientas IA, orquestación con n8n y proyectos propios.",
+    icon: "🧠",
+    count: "03",
+    href: "/ai/radar-herramientas/",
+  },
+  {
+    title: "Linux",
+    description: "Guía SSH, window managers, snippets y proyectos de automatización.",
+    icon: "🖥️",
+    count: "06",
+    href: "/linux/guia-ssh/",
   },
   {
     title: "Docker",
@@ -45,6 +90,20 @@ const modules = [
 ];
 ---
 
+<h2 class="grid-heading">Destacados</h2>
+<div class="featured-grid">
+  {
+    featured.map((doc) => (
+      <a href={doc.href} class="featured-card">
+        <span class="featured-tag">{doc.tag}</span>
+        <h3 class="card-title">{doc.title}</h3>
+        <p class="card-desc">{doc.description}</p>
+      </a>
+    ))
+  }
+</div>
+
+<h2 class="grid-heading">Explorar por área</h2>
 <div class="knowledge-grid">
   {
     modules.map((mod) => (
@@ -61,11 +120,56 @@ const modules = [
 </div>
 
 <style>
+  .grid-heading {
+    margin-top: 2.5rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--sl-color-gray-3, #71717a);
+  }
+
+  .featured-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .featured-card {
+    display: block;
+    padding: 1.25rem;
+    border: 1px solid var(--sl-color-gray-5, #27272a);
+    border-radius: 0.75rem;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    border-top: 3px solid var(--sl-color-accent, #3b82f6);
+    background: var(--sl-color-gray-6, #18181b);
+  }
+
+  .featured-card:hover {
+    border-color: var(--sl-color-accent, #3b82f6);
+  }
+
+  .featured-tag {
+    display: inline-block;
+    font-family: var(--sl-font-mono, monospace);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sl-color-accent, #3b82f6);
+    margin-bottom: 0.5rem;
+  }
+
+  .featured-card:hover .card-title {
+    color: var(--sl-color-accent, #3b82f6);
+  }
+
   .knowledge-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 0.75rem;
-    margin-top: 1.5rem;
+    margin-top: 1rem;
   }
 
   .knowledge-card {

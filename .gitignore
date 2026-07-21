@@ -21,3 +21,6 @@ bun.lockb
 
 # macOS-specific files
 .DS_Store
+
+# Lavish review artifacts
+.lavish/

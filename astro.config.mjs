@@ -46,6 +46,46 @@ export default defineConfig({
       ],
       sidebar: [
         {
+          label: 'Lenguajes',
+          items: [
+            {
+              label: 'Flutter',
+              items: [
+                { label: 'Arquitectura Profesional', link: '/lenguajes/flutter/arquitectura-profesional/', badge: { text: 'Destacado', variant: 'tip' } },
+                { label: 'Transbank', link: '/lenguajes/flutter/transbank/', badge: { text: 'Destacado', variant: 'tip' } },
+                { label: 'Apuntes', link: '/lenguajes/flutter/apuntes/' },
+              ],
+            },
+            {
+              label: 'Elixir',
+              items: [
+                { label: 'LiveView Google Maps', link: '/lenguajes/elixir/liveview-google-maps/', badge: { text: 'Destacado', variant: 'tip' } },
+                { label: 'Filosofía Elixir / OTP', link: '/lenguajes/elixir/filosofia-otp/', badge: { text: 'Destacado', variant: 'tip' } },
+                { label: 'Token Cache', link: '/lenguajes/elixir/token-cache/' },
+                { label: 'Dockerización', link: '/lenguajes/elixir/dockerizacion/' },
+              ],
+            },
+            {
+              label: 'Java',
+              items: [
+                { label: 'Circuit Breaker (Resilience4j)', link: '/lenguajes/java/spring-boot/circuit-breaker/', badge: { text: 'Destacado', variant: 'tip' } },
+              ],
+            },
+            {
+              label: 'Comparativas',
+              items: [
+                { label: 'Java vs Elixir (Email)', link: '/lenguajes/comparativas/java-vs-elixir-email/', badge: { text: 'Destacado', variant: 'tip' } },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Arquitectura',
+          items: [
+            { label: 'Caso DoorDash', link: '/arquitectura/caso-doordash-microservices/' },
+          ],
+        },
+        {
           label: 'AI',
           items: [
             { label: 'Radar de Herramientas', link: '/ai/radar-herramientas/' },
@@ -62,46 +102,6 @@ export default defineConfig({
             { label: 'Picom', link: '/linux/dwm/picom/' },
             { label: 'Crash Youtube en DWM', link: '/linux/dwm/glitch_youtube_error/' },
             { label: 'Snippets & Tips', link: '/linux/snippets/' },
-          ],
-        },
-        {
-          label: 'Lenguajes',
-          items: [
-            {
-              label: 'Comparativas',
-              items: [
-                { label: 'Java vs Elixir (Email)', link: '/lenguajes/comparativas/java-vs-elixir-email/' },
-              ],
-            },
-            {
-              label: 'Flutter',
-              items: [
-                { label: 'Apuntes', link: '/lenguajes/flutter/apuntes/' },
-                { label: 'Arquitectura Profesional', link: '/lenguajes/flutter/arquitectura-profesional/' },
-                { label: 'Transbank', link: '/lenguajes/flutter/transbank/' },
-              ],
-            },
-            {
-            label: 'Elixir',
-            items: [
-              { label: 'Token Cache', link: '/lenguajes/elixir/token-cache/' },
-              { label: 'Dockerización', link: '/lenguajes/elixir/dockerizacion/' },
-              { label: 'LiveView Google Maps', link: '/lenguajes/elixir/liveview-google-maps/' },
-              { label: 'Filosofía Elixir / OTP', link: '/lenguajes/elixir/filosofia-otp/' },
-            ],
-          },
-          {
-            label: 'Java',
-            items: [
-              { label: 'Circuit Breaker (Resilience4j)', link: '/lenguajes/java/spring-boot/circuit-breaker/' },
-            ],
-          },
-          ],
-        },
-        {
-          label: 'Arquitectura',
-          items: [
-            { label: 'Caso DoorDash', link: '/arquitectura/caso-doordash-microservices/' },
           ],
         },
         {
