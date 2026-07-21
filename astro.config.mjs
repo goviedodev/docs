@@ -43,6 +43,7 @@ export default defineConfig({
       },
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/goviedo' },
+        { icon: 'email', label: 'Contacto', href: 'mailto:gonzalo.oviedo.dev@gmail.com' },
       ],
       sidebar: [
         {

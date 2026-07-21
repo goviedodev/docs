@@ -1,0 +1,46 @@
+---
+// ContactBlock — public contact emails shown on the landing page
+---
+
+<div class="contact-block">
+  <h2 class="contact-heading">Contacto</h2>
+  <p class="contact-line">
+    General: <a href="mailto:gonzalo.oviedo.dev@gmail.com">gonzalo.oviedo.dev@gmail.com</a><br />
+    Trabajo, freelance y propuestas: <a href="mailto:goviedo.laboral@gmail.com">goviedo.laboral@gmail.com</a>
+  </p>
+</div>
+
+<style>
+  .contact-block {
+    margin-top: 3rem;
+    padding: 1.25rem;
+    border: 1px solid var(--sl-color-gray-5, #27272a);
+    border-radius: 0.75rem;
+    text-align: center;
+  }
+
+  .contact-heading {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--sl-color-gray-3, #71717a);
+    margin: 0 0 0.5rem 0;
+  }
+
+  .contact-line {
+    color: var(--sl-color-gray-2, #a1a1aa);
+    font-size: 0.9rem;
+    line-height: 1.8;
+    margin: 0;
+  }
+
+  .contact-line a {
+    color: var(--sl-color-accent, #3b82f6);
+    text-decoration: none;
+  }
+
+  .contact-line a:hover {
+    text-decoration: underline;
+  }
+</style>
