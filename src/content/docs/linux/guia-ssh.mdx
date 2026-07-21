@@ -1,0 +1,133 @@
+---
+title: Guía SSH completa
+description: Crear claves SSH, copiarlas al servidor, acceso sin contraseña, alias en config y manejo de múltiples cuentas de GitHub.
+---
+
+Todo mi flujo SSH en una sola guía: crear el par de claves, dejarlas en el servidor, conectarse sin contraseña, y manejar varias identidades (proyectos personales y de trabajo) contra GitHub.
+
+## Concepto base
+
+* La **clave pública** (`.pub`) es la chapa de la puerta: se instala en el servidor o servicio al que quiero entrar.
+* La **clave privada** es la llave: nunca sale de mi máquina.
+
+## 1. Crear el par de claves
+
+```bash
+ssh-keygen -t rsa -b 4096 -f $HOME/.ssh/miclave
+```
+
+* `-f` define el nombre; sin él se crean las claves por defecto (`id_rsa`).
+* Presionar Enter cuando pida passphrase para dejarla en blanco (acceso sin contraseña).
+* Genera dos archivos: `miclave` (privada) y `miclave.pub` (pública).
+
+## 2. Copiar la clave pública al servidor
+
+```bash
+ssh-copy-id -i ~/.ssh/miclave.pub usuario@servidor
+```
+
+Con puerto no estándar:
+
+```bash
+ssh-copy-id -p 22222 -i ~/.ssh/miclave.pub usuario@servidor
+```
+
+Si `ssh-copy-id` no está disponible, manualmente:
+
+```bash
+cat ~/.ssh/miclave.pub | ssh usuario@servidor "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
+```
+
+### Permisos correctos en el servidor (crítico)
+
+Si los permisos no están bien, SSH sigue pidiendo contraseña aunque la clave esté instalada:
+
+```bash
+ssh usuario@servidor "chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys"
+```
+
+## 3. Conectarse
+
+```bash
+ssh -p 22222 -i $HOME/.ssh/miclave usuario@servidor
+```
+
+Agregar `-v` para modo verboso si algo falla.
+
+## 4. Alias en ~/.ssh/config
+
+Para no repetir puerto, usuario y clave en cada conexión:
+
+```bash
+Host miservidor
+  HostName servidor.ejemplo.com
+  User usuario
+  Port 22222
+  IdentityFile ~/.ssh/miclave
+```
+
+Y luego basta con:
+
+```bash
+ssh miservidor
+```
+
+## 5. Múltiples identidades con GitHub
+
+GitHub acepta claves en dos niveles:
+
+1. **De cuenta** (Settings → SSH and GPG Keys): válida para todos los repos de la cuenta.
+2. **Deploy key por repositorio** (Settings del repo → Deploy keys): válida solo para ese repo. Marcar *Allow write access* si se necesita hacer push.
+
+Cuando hay varias cuentas o proyectos, cada uno con su clave, se definen hosts alias en `~/.ssh/config`:
+
+```bash
+# Proyecto de trabajo
+Host github.com-tellevo
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/id_tellevo_sistema
+
+# Solo para docs
+Host github-docs-goviedo
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/id_pc_github
+
+# Proyectos personales
+Host github-goviedo
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/id_github_goviedo
+```
+
+El remote del repo usa el alias en lugar de `github.com`:
+
+```bash
+git remote set-url origin git@github-goviedo:goviedo/mi-repo.git
+```
+
+## 6. El agente SSH
+
+Habilitar el agente y cargar la clave:
+
+```bash
+eval "$(ssh-agent -s)"
+ssh-add ~/.ssh/id_github_goviedo
+```
+
+Verificar:
+
+```bash
+ssh-add -L        # lista las claves cargadas
+ssh -T github-goviedo   # prueba la autenticación contra GitHub
+```
+
+:::note
+Si un alias de GitHub no autentica, probar quitando `ForwardAgent yes` de ese Host en el config.
+:::
+
+## Links
+
+* [How to connect without password using SSH](https://levelup.gitconnected.com/how-to-connect-without-password-using-ssh-passwordless-9b8963c828e8)
+* [Why am I still getting a password prompt?](https://unix.stackexchange.com/questions/36540/why-am-i-still-getting-a-password-prompt-with-ssh-with-public-key-authentication)

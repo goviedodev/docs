@@ -1,0 +1,68 @@
+---
+title: Radar de Herramientas IA
+description: Radar personal de herramientas de IA — qué resuelve cada una, en qué estado de exploración está y por dónde empezar.
+---
+
+Radar personal de herramientas de IA que he estudiado o tengo en cola de exploración. La idea es tener **una sola página curada** en vez de un bookmark por herramienta: qué resuelve cada una, mi estado con ella y los mejores recursos para partir.
+
+| Herramienta | Qué resuelve | Estado |
+|---|---|---|
+| [Agent Zero](#agent-zero) | Agentes autónomos que ejecutan tareas con Python | Explorada |
+| [Aider](#aider) | Pair programming con LLMs sobre tu repo git | Por explorar |
+| [Fabric](#fabric) | IA por consola con patrones reutilizables | Explorada |
+| [Ollama + Llama3 (RAG)](#ollama--llama3-rag-privado) | Conocimiento privado con modelos locales | Por explorar |
+| [NotebookLM](#notebooklm-podcasts-de-texto) | Convierte documentos en podcasts conversacionales | Probada |
+| [Agentes con Docker](#agentes-con-docker) | Patrón para aislar agentes en contenedores | Explorada |
+| [LMSYS Arena](#lmsys-arena) | Comparar LLMs lado a lado | Referencia |
+
+## Agent Zero
+
+Framework de agentes autónomos: mediante prompts y ejecución de tareas con Python logra generar resultados concretos (PDFs, imágenes, programas). Se puede correr como contenedor Docker, lo que evita que descargue librerías o haga cambios no deseados en el sistema.
+
+* [GitHub del proyecto](https://github.com/frdel/agent-zero)
+* [Docker Hub](https://hub.docker.com/r/frdel/agent-zero-exe)
+* [Entrevista al creador (David Ondrej)](https://www.youtube.com/watch?v=_Pionjv4hGc)
+* [Explicación y ejemplos](https://www.youtube.com/watch?v=gCd0Hz1DSHw)
+
+## Aider
+
+Pair programming con LLMs directamente sobre un repositorio git local: edita código, crea proyectos nuevos o trabaja sobre repos existentes. Se conecta a prácticamente cualquier LLM.
+
+* [GitHub](https://github.com/paul-gauthier/aider)
+* [Documentación e instalación](https://aider.chat/docs/install.html)
+
+## Fabric
+
+IA por consola basada en **patrones**: comandos que se combinan con pipes de Unix para aplicar prompts predefinidos (o propios) a cualquier texto. Ideal para integrar IA al flujo de terminal sin abrir un chat.
+
+* [Explicación de Fabric (NetworkChuck)](https://www.youtube.com/watch?v=UbDyjIIGaxQ&t=303s)
+* [Uso de Fabric (Pelado Nerd)](https://www.youtube.com/watch?v=mZQDPPDPyT4&ab_channel=PeladoNerd)
+
+## Ollama + Llama3 (RAG privado)
+
+Construir un agente de conocimiento privado con modelos locales: los documentos propios no salen de la máquina. En cola para montar un RAG sobre mis apuntes.
+
+* [Llama3 RAG (video)](https://www.youtube.com/watch?v=u5Vcrwpzoz8)
+* [Ollama por Pelado Nerd](https://www.youtube.com/watch?v=OmLKfDoAfyM&ab_channel=PeladoNerd)
+
+## NotebookLM (podcasts de texto)
+
+Herramienta de Google que toma un texto y genera una discusión de podcast entre dos voces que razonan, opinan y sacan insights del contenido. El resultado es sorprendentemente natural — la probé con documentos propios y el nivel de "conversación real" impresiona.
+
+* [NotebookLM](https://notebooklm.google.com/)
+* [DownSub — extraer subtítulos de videos](https://downsub.com) (útil para alimentar el notebook con transcripciones)
+
+## Agentes con Docker
+
+Patrón más que herramienta: construir agentes de IA dentro de contenedores Docker para tener un **ambiente controlado** (el agente no puede tocar el sistema host) y **portabilidad** (el mismo agente corre en cualquier máquina). El video de referencia construye un agente en Python con la API de Anthropic y lo publica en Docker Hub.
+
+* [Build AI Agents with Docker (David Ondrej)](https://www.youtube.com/watch?v=AhPXGKG4RZ4&ab_channel=DavidOndrej)
+* [Consola de Anthropic](https://console.anthropic.com/dashboard)
+* [Documentación de Anthropic](https://docs.anthropic.com/en/docs/welcome)
+
+## LMSYS Arena
+
+Comparador de LLMs y VLMs: enfrenta las respuestas de dos modelos a ciegas para ver cuál se comporta mejor. Buena referencia antes de elegir modelo para un proyecto.
+
+* [Chatbot Arena](https://chat.lmsys.org/)
+* [15 posibilidades con Claude Sonnet](https://www.youtube.com/watch?v=wBJZQt23J7M)

@@ -1,0 +1,33 @@
+---
+title: Window Managers
+description: Mi radar de tiling window managers — DWM, chadwm y LeftWM — con recursos de configuración de cada uno.
+---
+
+Radar de los tiling window managers que uso o tengo en estudio. Para la configuración de compositor y animaciones ver [Picom](/linux/dwm/picom/), y para un problema real de DWM en producción, [Crash de YouTube en DWM](/linux/dwm/glitch_youtube_error/).
+
+## DWM
+
+El clásico suckless: minimalista, se configura recompilando `config.h`. Mi referencia de configuración:
+
+* [Video de configuración de DWM](https://www.youtube.com/watch?v=MY4RIlkdNx4)
+
+## chadwm
+
+Configuración alternativa de DWM ya preparada, con una estética mucho más pulida de fábrica. Buen punto de partida si no quieres construir la config desde cero.
+
+* [GitHub del proyecto chadwm](https://github.com/siduck/chadwm)
+
+## LeftWM
+
+Tiling window manager escrito en Rust. Dos cosas a tener en cuenta:
+
+1. Hay que compilar `leftwm-theme` (el procedimiento está en la página oficial).
+2. Necesita una barra externa — Polybar funciona bien:
+
+```bash
+sudo apt install polybar
+```
+
+* [Repositorio oficial](https://github.com/leftwm/leftwm)
+* [Ejemplo de configuración](https://uaam.hashnode.dev/how-to-configure-leftwm)
+* [Wiki de configuración (layouts)](https://github.com/leftwm/leftwm/wiki/Config#layouts)

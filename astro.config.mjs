@@ -4,13 +4,34 @@ import starlightThemeBlack from 'starlight-theme-black';
 import mermaid from 'astro-mermaid';
 
 export default defineConfig({
+  redirects: {
+    '/ai/agent-zero': '/ai/radar-herramientas',
+    '/ai/aider': '/ai/radar-herramientas',
+    '/ai/fabric': '/ai/radar-herramientas',
+    '/ai/herramientas': '/ai/radar-herramientas',
+    '/ai/llama3_private_knowledge': '/ai/radar-herramientas',
+    '/ai/podcast-ai': '/ai/radar-herramientas',
+    '/ai/agents_docker': '/ai/radar-herramientas',
+    '/linux/proyectos/ssh': '/linux/guia-ssh',
+    '/linux/proyectos/creacion_ssh': '/linux/guia-ssh',
+    '/linux/tips/ssh': '/linux/guia-ssh',
+    '/linux/dwm/configuracion': '/linux/window-managers',
+    '/linux/dwm/chadwm': '/linux/window-managers',
+    '/linux/leftwm/leftwm': '/linux/window-managers',
+    '/linux/bash/herramientas': '/linux/snippets',
+    '/linux/fonts/fonts': '/linux/snippets',
+    '/linux/tips/supertocapsx11': '/linux/snippets',
+    '/lenguajes/javascript/javascript': '/linux/snippets',
+    '/lenguajes/google-maps/html-google-maps': '/linux/snippets',
+    '/lenguajes/general/apuntes': '/linux/snippets',
+  },
   integrations: [
     mermaid({ autoTheme: true }),
     starlight({
       title: 'Engineering Ledger',
       plugins: [starlightThemeBlack({
         navLinks: [
-          { label: 'Docs', link: '/ai/agent-zero/' },
+          { label: 'Docs', link: '/lenguajes/flutter/arquitectura-profesional/' },
         ],
         footerText: 'Engineering Ledger — Gonzalo Oviedo',
       })],
@@ -27,47 +48,20 @@ export default defineConfig({
         {
           label: 'AI',
           items: [
-            { label: 'Agent Zero', link: '/ai/agent-zero/' },
-            { label: 'Agents con Docker', link: '/ai/agents_docker/' },
-            { label: 'Aider', link: '/ai/aider/' },
-            { label: 'Fabric', link: '/ai/fabric/' },
-            { label: 'Herramientas', link: '/ai/herramientas/' },
-            { label: 'Llama3 RAG', link: '/ai/llama3_private_knowledge/' },
+            { label: 'Radar de Herramientas', link: '/ai/radar-herramientas/' },
             { label: 'n8n', link: '/ai/n8n/' },
-            { label: 'Podcast AI', link: '/ai/podcast-ai/' },
-            { label: 'Canvas', link: '/ai/tellevo-canvas/' },
+            { label: 'Tellevo Canvas', link: '/ai/tellevo-canvas/' },
           ],
         },
         {
           label: 'Linux',
           items: [
-            {
-              label: 'DWM',
-              items: [
-                { label: 'Configuración', link: '/linux/dwm/configuracion/' },
-                { label: 'chadwm', link: '/linux/dwm/chadwm/' },
-                { label: 'Picom', link: '/linux/dwm/picom/' },
-                { label: 'Crash Youtube', link: '/linux/dwm/glitch_youtube_error/' },
-              ],
-            },
-            { label: 'LeftWM', link: '/linux/leftwm/leftwm/' },
-            { label: 'Bash Herramientas', link: '/linux/bash/herramientas/' },
-            { label: 'Fuentes', link: '/linux/fonts/fonts/' },
-            {
-              label: 'Proyectos',
-              items: [
-                { label: 'SSH Config', link: '/linux/proyectos/ssh/' },
-                { label: 'Crear Clave SSH', link: '/linux/proyectos/creacion_ssh/' },
-                { label: 'Canvas Image Sync', link: '/linux/proyectos/canvas-image-sync/' },
-              ],
-            },
-            {
-              label: 'Tips',
-              items: [
-                { label: 'SSH sin clave', link: '/linux/tips/ssh/' },
-                { label: 'Super → Caps', link: '/linux/tips/supertocapsx11/' },
-              ],
-            },
+            { label: 'Guía SSH', link: '/linux/guia-ssh/' },
+            { label: 'Canvas Image Sync', link: '/linux/proyectos/canvas-image-sync/' },
+            { label: 'Window Managers', link: '/linux/window-managers/' },
+            { label: 'Picom', link: '/linux/dwm/picom/' },
+            { label: 'Crash Youtube en DWM', link: '/linux/dwm/glitch_youtube_error/' },
+            { label: 'Snippets & Tips', link: '/linux/snippets/' },
           ],
         },
         {
@@ -102,9 +96,6 @@ export default defineConfig({
               { label: 'Circuit Breaker (Resilience4j)', link: '/lenguajes/java/spring-boot/circuit-breaker/' },
             ],
           },
-          { label: 'General', link: '/lenguajes/general/apuntes/' },
-            { label: 'Google Maps', link: '/lenguajes/google-maps/html-google-maps/' },
-            { label: 'Javascript', link: '/lenguajes/javascript/javascript/' },
           ],
         },
         {

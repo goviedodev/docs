@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="black">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan: Engineering Ledger de alto impacto</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/daisyui.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/themes.css">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.2.4/dist/index.global.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :where(.grid, .flex) > * { min-width: 0; }
+  :where(p, h1, h2, h3, h4, li, td, th, .badge, .label) { overflow-wrap: anywhere; }
+  :where(img, svg) { max-width: 100%; height: auto; }
+  code { font-size: 0.85em; }
+</style>
+</head>
+<body class="bg-base-100 text-base-content">
+<main class="mx-auto max-w-6xl p-6 lg:p-10 space-y-12">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero bg-base-200 rounded-box border border-base-content/10">
+    <div class="hero-content text-center py-10">
+      <div class="max-w-3xl space-y-4">
+        <p class="text-sm uppercase tracking-widest text-base-content/50">Plan de mejora — docs.goviedo (Engineering Ledger)</p>
+        <h1 class="text-3xl lg:text-4xl font-bold leading-snug pb-1">De 37 páginas dispersas a ~22 páginas con impacto</h1>
+        <p class="text-base-content/70">Hoy más de la mitad del sitio son <em>stubs</em>: páginas de 7–110 palabras que solo guardan un link de YouTube. El plan: consolidarlas en 4 páginas curadas, corregir problemas de privacidad y calidad, y reconstruir portada y sidebar alrededor de los 13 documentos que sí tienen valor real.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ESTADO ACTUAL ============ -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-bold">1 · Diagnóstico</h2>
+    <div class="stats stats-vertical lg:stats-horizontal shadow w-full border border-base-content/10">
+      <div class="stat">
+        <div class="stat-title">Páginas de contenido</div>
+        <div class="stat-value">37</div>
+        <div class="stat-desc">+ portada</div>
+      </div>
+      <div class="stat">
+        <div class="stat-title">Con &lt; 150 palabras</div>
+        <div class="stat-value text-warning">22</div>
+        <div class="stat-desc">59% del sitio son stubs o notas mínimas</div>
+      </div>
+      <div class="stat">
+        <div class="stat-title">Con "PENDIENTE" o texto inconcluso</div>
+        <div class="stat-value text-error">4</div>
+        <div class="stat-desc">aider, doordash, agents_docker, llama3</div>
+      </div>
+      <div class="stat">
+        <div class="stat-title">Documentos fuertes</div>
+        <div class="stat-value text-success">13</div>
+        <div class="stat-desc">238 – 3.656 palabras, contenido real</div>
+      </div>
+    </div>
+
+    <div class="alert alert-error" role="alert">
+      <div>
+        <h3 class="font-bold">Hallazgos de privacidad (arreglar primero, ya está publicado)</h3>
+        <ul class="list-disc ms-5 mt-1 space-y-1 text-sm">
+          <li><code>ai/podcast-ai.mdx</code> publica tu email personal (<code>goviedo.sevenit@gmail.com</code>) y un link a tu NotebookLM privado.</li>
+          <li><code>linux/tips/supertocapsx11.mdx</code> enlaza a un chat privado de claude.ai — inaccesible e inútil para visitantes.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="alert alert-warning" role="alert">
+      <div>
+        <h3 class="font-bold">Problemas de calidad detectados</h3>
+        <ul class="list-disc ms-5 mt-1 space-y-1 text-sm">
+          <li><code>docker/affine.mdx</code> tiene description "Instalación Android" (error de copy-paste).</li>
+          <li><code>ai/aider.mdx</code>: description y contenido dicen literalmente "PENDIENTE".</li>
+          <li><code>arquitectura/caso-doordash-microservices.mdx</code>: la sección principal es "&gt; PENDIENTE".</li>
+          <li><code>ai/agents_docker.mdx</code>: frase inconclusa "Los agentos son..." y typos ("resultaods").</li>
+          <li><code>ai/tellevo-canvas.mdx</code>: lista de ejemplos duplicada dos veces.</li>
+          <li>Muchos docs usan <code># H1</code> en el cuerpo — Starlight ya genera el H1 desde el título; el contenido debe empezar en <code>##</code>.</li>
+          <li>La portada y el CTA "Explorar notas" llevan a <code>/ai/agent-zero/</code>, que es un stub de 57 palabras — mala primera impresión.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TABLA VEREDICTOS ============ -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-bold">2 · Veredicto página por página</h2>
+    <p class="text-base-content/70 text-sm">Palabras = texto real sin frontmatter. Cada fila es anotable si quieres cambiar el veredicto de un documento específico.</p>
+    <div class="flex flex-wrap gap-2 text-sm">
+      <span class="badge badge-soft badge-success">Mantener / potenciar</span>
+      <span class="badge badge-soft badge-info">Fusionar</span>
+      <span class="badge badge-soft badge-warning">Corregir</span>
+      <span class="badge badge-soft badge-error">Eliminar</span>
+    </div>
+    <div class="overflow-x-auto rounded-box border border-base-content/10 bg-base-100">
+      <table class="table table-sm table-zebra">
+        <thead><tr><th>Documento</th><th class="text-right">Palabras</th><th>Veredicto</th><th>Destino / motivo</th></tr></thead>
+        <tbody>
+          <tr><td colspan="4" class="bg-base-200 font-semibold">AI (9 páginas → 2)</td></tr>
+          <tr><td>ai/agent-zero</td><td class="text-right">57</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Radar de Herramientas IA</td></tr>
+          <tr><td>ai/aider</td><td class="text-right">56</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Radar IA (hoy dice "PENDIENTE")</td></tr>
+          <tr><td>ai/fabric</td><td class="text-right">53</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Radar IA</td></tr>
+          <tr><td>ai/herramientas</td><td class="text-right">59</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Radar IA (ya era un "listado de referencia")</td></tr>
+          <tr><td>ai/llama3_private_knowledge</td><td class="text-right">13</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Radar IA (intro vacía, solo 2 links)</td></tr>
+          <tr><td>ai/podcast-ai</td><td class="text-right">64</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Radar IA, quitando email y link privado</td></tr>
+          <tr><td>ai/agents_docker</td><td class="text-right">110</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Radar IA (texto inconcluso)</td></tr>
+          <tr><td>ai/n8n</td><td class="text-right">264</td><td><span class="badge badge-soft badge-success badge-sm">Mantener</span></td><td>Contenido propio real (instalación + uso)</td></tr>
+          <tr><td>ai/tellevo-canvas</td><td class="text-right">91</td><td><span class="badge badge-soft badge-warning badge-sm">Corregir</span></td><td>Es un proyecto tuyo: reescribir como mini-caso, quitar duplicados</td></tr>
+
+          <tr><td colspan="4" class="bg-base-200 font-semibold">Linux (12 páginas → 6)</td></tr>
+          <tr><td>linux/dwm/configuracion</td><td class="text-right">7</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Window Managers (solo 1 link YouTube)</td></tr>
+          <tr><td>linux/dwm/chadwm</td><td class="text-right">7</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Window Managers (solo 1 link GitHub)</td></tr>
+          <tr><td>linux/leftwm/leftwm</td><td class="text-right">46</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Window Managers</td></tr>
+          <tr><td>linux/dwm/picom</td><td class="text-right">134</td><td><span class="badge badge-soft badge-success badge-sm">Mantener</span></td><td>Procedimiento real de compilación (decisión Q3)</td></tr>
+          <tr><td>linux/dwm/glitch_youtube_error</td><td class="text-right">498</td><td><span class="badge badge-soft badge-success badge-sm">Mantener</span></td><td>Troubleshooting real, con valor</td></tr>
+          <tr><td>linux/proyectos/ssh</td><td class="text-right">323</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Guía SSH única</td></tr>
+          <tr><td>linux/proyectos/creacion_ssh</td><td class="text-right">284</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Guía SSH única</td></tr>
+          <tr><td>linux/tips/ssh</td><td class="text-right">265</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Guía SSH única (3 docs SSH hoy dispersos)</td></tr>
+          <tr><td>linux/tips/supertocapsx11</td><td class="text-right">60</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Snippets &amp; Tips, quitando link a claude.ai</td></tr>
+          <tr><td>linux/bash/herramientas</td><td class="text-right">113</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Snippets &amp; Tips</td></tr>
+          <tr><td>linux/fonts/fonts</td><td class="text-right">17</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Snippets &amp; Tips (1 frase + 1 link)</td></tr>
+          <tr><td>linux/proyectos/canvas-image-sync</td><td class="text-right">713</td><td><span class="badge badge-soft badge-success badge-sm">Potenciar</span></td><td>Proyecto propio documentado — destacable</td></tr>
+
+          <tr><td colspan="4" class="bg-base-200 font-semibold">Lenguajes (12 páginas → 10)</td></tr>
+          <tr><td>flutter/arquitectura-profesional</td><td class="text-right">3.656</td><td><span class="badge badge-soft badge-success badge-sm">Potenciar</span></td><td>El doc más fuerte del sitio — destacar en portada</td></tr>
+          <tr><td>flutter/transbank</td><td class="text-right">839</td><td><span class="badge badge-soft badge-success badge-sm">Potenciar</span></td><td>Integración real de pagos — destacable</td></tr>
+          <tr><td>flutter/apuntes</td><td class="text-right">307</td><td><span class="badge badge-soft badge-success badge-sm">Mantener</span></td><td>Apuntes con contenido</td></tr>
+          <tr><td>elixir/liveview-google-maps</td><td class="text-right">1.904</td><td><span class="badge badge-soft badge-success badge-sm">Potenciar</span></td><td>Destacable en portada</td></tr>
+          <tr><td>elixir/filosofia-otp</td><td class="text-right">1.295</td><td><span class="badge badge-soft badge-success badge-sm">Potenciar</span></td><td>Destacable en portada</td></tr>
+          <tr><td>elixir/token-cache</td><td class="text-right">568</td><td><span class="badge badge-soft badge-success badge-sm">Mantener</span></td><td>Patrón real con código</td></tr>
+          <tr><td>elixir/dockerizacion</td><td class="text-right">238</td><td><span class="badge badge-soft badge-success badge-sm">Mantener</span></td><td>Contenido útil</td></tr>
+          <tr><td>java/spring-boot/circuit-breaker</td><td class="text-right">1.079</td><td><span class="badge badge-soft badge-success badge-sm">Potenciar</span></td><td>Destacable (+ libro HTML en /public)</td></tr>
+          <tr><td>comparativas/java-vs-elixir-email</td><td class="text-right">1.598</td><td><span class="badge badge-soft badge-success badge-sm">Potenciar</span></td><td>Comparativa original — destacable</td></tr>
+          <tr><td>google-maps/html-google-maps</td><td class="text-right">26</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Snippets &amp; Tips o Radar (1 link YouTube)</td></tr>
+          <tr><td>javascript/javascript</td><td class="text-right">30</td><td><span class="badge badge-soft badge-info badge-sm">Fusionar</span></td><td>→ Snippets &amp; Tips (1 snippet fetch)</td></tr>
+          <tr><td>general/apuntes</td><td class="text-right">29</td><td><span class="badge badge-soft badge-error badge-sm">Eliminar</span></td><td>Links de torrents — daña imagen profesional (decisión Q2)</td></tr>
+
+          <tr><td colspan="4" class="bg-base-200 font-semibold">Otros (4 páginas → 4)</td></tr>
+          <tr><td>arquitectura/caso-doordash</td><td class="text-right">90</td><td><span class="badge badge-soft badge-warning badge-sm">Corregir</span></td><td>Completar el "PENDIENTE" o degradar a Radar</td></tr>
+          <tr><td>docker/bookstack</td><td class="text-right">375</td><td><span class="badge badge-soft badge-success badge-sm">Mantener</span></td><td>Guía de instalación real</td></tr>
+          <tr><td>docker/affine</td><td class="text-right">107</td><td><span class="badge badge-soft badge-warning badge-sm">Corregir</span></td><td>Arreglar description, contenido de respaldos es útil</td></tr>
+          <tr><td>instalaciones/android</td><td class="text-right">73</td><td><span class="badge badge-soft badge-warning badge-sm">Corregir</span></td><td>Comandos útiles; mejorar título/contexto</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ ANTES / DESPUÉS ============ -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-bold">3 · Estructura propuesta (antes → después)</h2>
+    <div class="grid lg:grid-cols-2 gap-4">
+      <div class="card card-border bg-base-100">
+        <div class="card-body">
+          <h3 class="card-title text-base-content/60">Hoy — 37 páginas</h3>
+          <ul class="text-sm space-y-1 text-base-content/70">
+            <li>AI · <b>9 páginas</b> (7 son stubs de links)</li>
+            <li>Linux · <b>12 páginas</b> (3 de SSH repetidas, 3 stubs de WM)</li>
+            <li>Lenguajes · <b>12 páginas</b> (3 stubs + 1 de torrents)</li>
+            <li>Arquitectura · 1 · Docker · 2 · Instalaciones · 1</li>
+            <li class="pt-2 text-base-content/50">CTA de portada apunta a un stub. Sin jerarquía de valor: un doc de 3.656 palabras pesa lo mismo en el sidebar que uno de 7.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card card-border bg-base-100 border-success/40">
+        <div class="card-body">
+          <h3 class="card-title text-success">Propuesta — ~22 páginas</h3>
+          <ul class="text-sm space-y-1">
+            <li><b>Destacados</b> (portada): Arquitectura Flutter · LiveView + Maps · Circuit Breaker · Java vs Elixir · Filosofía OTP · Transbank</li>
+            <li><b>AI</b>: Radar de Herramientas IA (nueva, fusiona 7) · n8n · Tellevo Canvas</li>
+            <li><b>Lenguajes</b>: Flutter ×3 · Elixir ×4 · Java ×1 · Comparativas ×1</li>
+            <li><b>Linux</b>: Guía SSH (fusiona 3) · Window Managers (fusiona 3) · Picom · Crash YouTube · Canvas Image Sync · Snippets &amp; Tips (fusiona 4)</li>
+            <li><b>Arquitectura</b>: DoorDash (completado) · <b>Docker</b>: BookStack · Affine · <b>Instalaciones</b>: Android</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-border bg-base-200">
+      <div class="card-body">
+        <h3 class="card-title">Las 4 páginas nuevas de consolidación</h3>
+        <div class="overflow-x-auto">
+          <table class="table table-sm">
+            <thead><tr><th>Página nueva</th><th>Absorbe</th><th>Formato</th></tr></thead>
+            <tbody>
+              <tr><td class="font-semibold">Radar de Herramientas IA</td><td>agent-zero, aider, fabric, herramientas, llama3, podcast-ai, agents_docker (7)</td><td>Tabla curada: herramienta · qué resuelve · estado (probada / por explorar) · links. Una línea de opinión tuya por herramienta — eso es lo que le da valor sobre un bookmark.</td></tr>
+              <tr><td class="font-semibold">Guía SSH</td><td>proyectos/ssh, creacion_ssh, tips/ssh (3)</td><td>Guía única con flujo completo: crear clave → config → acceso sin contraseña → multi-host.</td></tr>
+              <tr><td class="font-semibold">Window Managers</td><td>dwm/configuracion, chadwm, leftwm (3)</td><td>Una página con sección por WM, tu setup y recursos.</td></tr>
+              <tr><td class="font-semibold">Snippets &amp; Tips</td><td>bash/herramientas, javascript, supertocapsx11, fonts, google-maps (5)</td><td>Colección de snippets con contexto de cuándo usarlos.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-sm text-base-content/60">Todas las URLs eliminadas reciben <code>redirects</code> en <code>astro.config.mjs</code> hacia su página destino — nada queda en 404.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FASES ============ -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-bold">4 · Plan por fases</h2>
+    <ul class="steps w-full mb-2">
+      <li class="step step-error">Privacidad</li>
+      <li class="step step-warning">Consolidar</li>
+      <li class="step step-info">Portada</li>
+      <li class="step">Enriquecer</li>
+    </ul>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="card card-border bg-base-100 border-error/40">
+        <div class="card-body">
+          <h3 class="card-title">Fase 1 — Limpieza crítica <span class="badge badge-error badge-sm">urgente</span></h3>
+          <ul class="list-disc ms-4 text-sm space-y-1">
+            <li>Quitar email personal y link privado de NotebookLM (podcast-ai).</li>
+            <li>Quitar link a chat privado de claude.ai (supertocapsx11).</li>
+            <li>Corregir descriptions erróneas (affine) y eliminar todos los "PENDIENTE".</li>
+          </ul>
+          <p class="text-xs text-base-content/50">1 commit, sin cambios de estructura.</p>
+        </div>
+      </div>
+      <div class="card card-border bg-base-100 border-warning/40">
+        <div class="card-body">
+          <h3 class="card-title">Fase 2 — Consolidación</h3>
+          <ul class="list-disc ms-4 text-sm space-y-1">
+            <li>Crear las 4 páginas fusionadas con contenido curado (no copy-paste: redacción unificada + opinión).</li>
+            <li>Eliminar los 17 archivos absorbidos + <code>general/apuntes</code>.</li>
+            <li>Actualizar sidebar y agregar redirects.</li>
+          </ul>
+          <p class="text-xs text-base-content/50">37 → ~22 páginas. Build de verificación con <code>npm run build</code>.</p>
+        </div>
+      </div>
+      <div class="card card-border bg-base-100 border-info/40">
+        <div class="card-body">
+          <h3 class="card-title">Fase 3 — Portada y navegación de alto impacto</h3>
+          <ul class="list-disc ms-4 text-sm space-y-1">
+            <li>Sección "Destacados" en la portada con los 6 docs fuertes (hoy el CTA lleva al stub de Agent Zero).</li>
+            <li>Reordenar sidebar por valor: Lenguajes y Arquitectura arriba; Linux agrupado.</li>
+            <li>Badges de Starlight ("Destacado", "Nuevo") y descriptions reales en frontmatter (SEO).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card card-border bg-base-100">
+        <div class="card-body">
+          <h3 class="card-title">Fase 4 — Enriquecer destacados <span class="badge badge-ghost badge-sm">opcional</span></h3>
+          <ul class="list-disc ms-4 text-sm space-y-1">
+            <li>Intro + diagrama Mermaid en cada destacado (el sitio ya tiene astro-mermaid).</li>
+            <li>Normalizar encabezados (## en vez de # en el cuerpo).</li>
+            <li>Completar DoorDash con el análisis que quedó "PENDIENTE".</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RIESGOS ============ -->
+  <section class="space-y-3">
+    <h2 class="text-2xl font-bold">5 · Riesgos y notas</h2>
+    <ul class="list-disc ms-5 text-sm space-y-1 text-base-content/80">
+      <li><b>URLs ya indexadas:</b> se mitiga con redirects de Astro para cada ruta eliminada.</li>
+      <li><b>Pérdida de material:</b> nada se borra sin absorber — todos los links y snippets de los stubs quedan dentro de las páginas fusionadas (salvo lo que decidas eliminar en Q2).</li>
+      <li><b>KnowledgeGrid de la portada:</b> hay que revisar que el componente no referencie rutas eliminadas.</li>
+      <li>Git guarda todo el historial: cualquier doc eliminado es recuperable.</li>
+    </ul>
+  </section>
+
+  <!-- ============ DECISIONES ============ -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-bold">6 · Decisiones que necesito de ti</h2>
+    <p class="text-sm text-base-content/60">Marca tus respuestas y presiona "Encolar respuesta" en cada una; luego "Send to Agent". También puedes anotar cualquier fila de la tabla si quieres cambiar el veredicto de un doc puntual.</p>
+
+    <form class="card card-border bg-base-100" data-lavish-question="q1-torrents"
+      onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('q1'); if (v) window.lavish.queuePrompt('Decisión Q1 (general/apuntes, links de torrents): ' + v, { tag: 'decision', text: 'Q1: ' + v, element: event.currentTarget, queueKey: 'q1' });">
+      <div class="card-body gap-3">
+        <h3 class="card-title text-base">Q1 · <code>general/apuntes</code> (links de torrents y buscadores)</h3>
+        <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="q1" value="Eliminar del sitio público (recomendado)" class="radio radio-sm mt-0.5"><span class="text-sm"><b>Eliminar del sitio público</b> <span class="badge badge-soft badge-success badge-xs">recomendado</span> — links de torrents no aportan a un sitio profesional de arquitectura/CTO.</span></label>
+        <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="q1" value="Fusionar en Snippets & Tips" class="radio radio-sm mt-0.5"><span class="text-sm">Fusionar en Snippets &amp; Tips (se mantiene público).</span></label>
+        <div class="card-actions"><button type="submit" class="btn btn-sm btn-primary">Encolar respuesta</button></div>
+      </div>
+    </form>
+
+    <form class="card card-border bg-base-100" data-lavish-question="q2-picom"
+      onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('q2'); if (v) window.lavish.queuePrompt('Decisión Q2 (Picom): ' + v, { tag: 'decision', text: 'Q2: ' + v, element: event.currentTarget, queueKey: 'q2' });">
+      <div class="card-body gap-3">
+        <h3 class="card-title text-base">Q2 · ¿Picom se queda como página propia?</h3>
+        <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="q2" value="Mantener Picom como página aparte (recomendado)" class="radio radio-sm mt-0.5"><span class="text-sm"><b>Mantener aparte</b> <span class="badge badge-soft badge-success badge-xs">recomendado</span> — tiene procedimiento real de compilación (134 palabras + comandos).</span></label>
+        <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="q2" value="Fusionar Picom dentro de Window Managers" class="radio radio-sm mt-0.5"><span class="text-sm">Fusionarla dentro de la página Window Managers.</span></label>
+        <div class="card-actions"><button type="submit" class="btn btn-sm btn-primary">Encolar respuesta</button></div>
+      </div>
+    </form>
+
+    <form class="card card-border bg-base-100" data-lavish-question="q3-doordash"
+      onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('q3'); if (v) window.lavish.queuePrompt('Decisión Q3 (DoorDash): ' + v, { tag: 'decision', text: 'Q3: ' + v, element: event.currentTarget, queueKey: 'q3' });">
+      <div class="card-body gap-3">
+        <h3 class="card-title text-base">Q3 · Caso DoorDash (hoy tiene la sección principal "PENDIENTE")</h3>
+        <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="q3" value="Completarlo: redactar el análisis del caso en base al video (recomendado)" class="radio radio-sm mt-0.5"><span class="text-sm"><b>Completarlo</b> <span class="badge badge-soft badge-success badge-xs">recomendado</span> — Arquitectura es tu categoría estrella y hoy solo tiene esta página a medio hacer.</span></label>
+        <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="q3" value="Eliminarlo por ahora y dejar Arquitectura para contenido futuro" class="radio radio-sm mt-0.5"><span class="text-sm">Eliminarlo por ahora.</span></label>
+        <div class="card-actions"><button type="submit" class="btn btn-sm btn-primary">Encolar respuesta</button></div>
+      </div>
+    </form>
+
+    <form class="card card-border bg-base-100" data-lavish-question="q4-alcance"
+      onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('q4'); if (v) window.lavish.queuePrompt('Decisión Q4 (alcance de ejecución): ' + v, { tag: 'decision', text: 'Q4: ' + v, element: event.currentTarget, queueKey: 'q4' });">
+      <div class="card-body gap-3">
+        <h3 class="card-title text-base">Q4 · ¿Qué ejecuto tras tu OK?</h3>
+        <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="q4" value="Ejecutar Fases 1+2+3 completas (recomendado)" class="radio radio-sm mt-0.5"><span class="text-sm"><b>Fases 1 + 2 + 3</b> <span class="badge badge-soft badge-success badge-xs">recomendado</span> — limpieza, consolidación, portada. Un commit por fase.</span></label>
+        <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="q4" value="Solo Fase 1 (privacidad) por ahora" class="radio radio-sm mt-0.5"><span class="text-sm">Solo Fase 1 (privacidad) por ahora.</span></label>
+        <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="q4" value="Fases 1 y 2, la portada la vemos después" class="radio radio-sm mt-0.5"><span class="text-sm">Fases 1 + 2; la portada la vemos después.</span></label>
+        <div class="card-actions"><button type="submit" class="btn btn-sm btn-primary">Encolar respuesta</button></div>
+      </div>
+    </form>
+  </section>
+
+  <footer class="text-center text-xs text-base-content/40 pb-6">Plan de mejora · Engineering Ledger · generado desde el análisis de src/content/docs (37 páginas, 2026-07-20)</footer>
+</main>
+</body>
+</html>
