@@ -3,17 +3,23 @@ title: Caso DoorDash
 description: Estudio de Microservicios en DoorDash. Como lo abordaron
 ---
 
-# Introduccion
+## Introduccion
 
-Estudio de Microservicios en DoorDash. Como lo abordaron.
+Estudio del caso DoorDash: qué problemas aparecieron al migrar de un monolito a una arquitectura de microservicios y qué iniciativas tomaron para mitigarlos.
 
-Tiene que ver los casos en que se enfrentaron y las iniciativas que hicieron para mitigarlos, al volverse de Monolitico a la arquitectura de microservicios.
+## Los problemas que enfrentaron
 
-En realidad tuvieron que enfrentarse a problemas como la latencia, demora de respuesta de servicios, el escalamiento y en definitiva, como reaccionaron ante la fallas de varios microservicios que dependen de otros. No presenta la solucion pero menciona los problemas.
+Al pasar al mundo de microservicios, DoorDash se encontró con la cara menos publicitada de esta arquitectura:
 
-# Vision de los casos
+* **Latencia acumulada**: cada request atraviesa varios servicios; la demora de respuesta se suma en cadena y el tiempo total se vuelve difícil de controlar.
+* **Fallas en cascada**: cuando un microservicio del que dependen otros se degrada, los servicios que lo consumen empiezan a fallar también, amplificando el incidente.
+* **Escalamiento desigual**: no todos los servicios escalan al mismo ritmo ni con el mismo costo, y un cuello de botella en uno arrastra al resto.
 
-> PENDIENTE
+## Lección principal
+
+Los microservicios no eliminan la complejidad del monolito: la trasladan a la red. Los problemas dejan de ser de código y pasan a ser de comunicación entre servicios (timeouts, reintentos, dependencias). Antes de migrar, conviene tener resueltas la observabilidad y las estrategias de resiliencia — el mismo terreno que cubre el apunte de [Circuit Breaker con Resilience4j](/lenguajes/java/spring-boot/circuit-breaker/).
+
+El video presenta los problemas con detalle, más que las soluciones — útil como catálogo de riesgos a considerar antes de una migración.
 
 ## Links
 
