@@ -90,6 +90,7 @@ export default defineConfig({
           label: 'AI',
           items: [
             { label: 'Radar de Herramientas', link: '/ai/radar-herramientas/' },
+            { label: 'SERNAC Reclamo Skill', link: '/ai/sernac-skill/', badge: { text: 'Nuevo', variant: 'success' } },
             { label: 'n8n', link: '/ai/n8n/' },
             { label: 'Tellevo Canvas', link: '/ai/tellevo-canvas/' },
           ],

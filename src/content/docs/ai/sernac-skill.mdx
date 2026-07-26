@@ -1,0 +1,273 @@
+---
+title: SERNAC Reclamo Skill
+description: Una skill portable para AI coding assistants que conversa contigo, redacta tu reclamo al SERNAC y lo presenta por ti en el portal — con ClaveÚnica y todo.
+---
+
+import { Aside, Steps, Tabs, TabItem, Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Si las empresas de cobranza pueden hostigarte con un robot que marca tu número a las 8 de la mañana de un sábado… tú también puedes tener un robot. Uno más educado, eso sí: este redacta en lenguaje formal, pide permiso antes de enviar y no te grita por teléfono.
+
+![Venciendo a los robots de cobranza con nuestro propio robot](/sernac-skill.jpg)
+
+<Aside type="tip" title="TL;DR">
+Le cuentas tu problema al AI como si fuera un amigo. Él lo redacta bonito, te lo muestra, tú lo apruebas, se loguea con tu ClaveÚnica, llena el formulario del SERNAC y te entrega el número de folio. Tú solo hablas.
+</Aside>
+
+## El problema (o: por qué nadie reclama)
+
+Reclamar al SERNAC es gratis, es tu derecho y ahora tienes **2 años** de plazo (antes eran 6 meses). Y aun así casi nadie lo hace. ¿Por qué? Porque el proceso es:
+
+1. Buscar el portal
+2. Acordarte de tu ClaveÚnica
+3. Aceptar términos
+4. Elegir la categoría correcta entre doce
+5. Escribir "formal" cuando lo único que quieres decir es *"me tienen chato"*
+6. Rendirte en el paso 5
+
+La fricción no está en el trámite. Está en **redactar**. Y resulta que redactar formal es exactamente lo que un LLM hace mejor que tú a las 11 de la noche.
+
+## Qué es esto
+
+`sernac-reclamo` es una **skill portable** — un archivo `SKILL.md` con instrucciones — que cualquier AI coding assistant puede cargar: Claude Code, Cline, Cursor, Windsurf, OpenCode, Freebuff. No es una app, no es un servicio, no hay backend espiándote. Es un prompt muy bien escrito con automatización de navegador atrás.
+
+<CardGrid>
+  <Card title="🗣️ Conversa" icon="comment">
+    No te pide 8 campos de golpe. Te pregunta qué pasó y saca los datos de tu relato.
+  </Card>
+  <Card title="✍️ Redacta" icon="pencil">
+    Convierte "me llamaron como 15 veces" en un párrafo que da miedo leer.
+  </Card>
+  <Card title="✅ Pide permiso" icon="approve-check">
+    No envía nada sin que tú digas explícitamente "está bien".
+  </Card>
+  <Card title="🤖 Automatiza" icon="rocket">
+    Login con ClaveÚnica, navegación del portal, formulario y envío.
+  </Card>
+</CardGrid>
+
+## Instalación
+
+<Tabs>
+  <TabItem label="Claude Code">
+    ```bash
+    # Desde GitHub (recomendado)
+    npx skills add goviedodev/sernac-skill --yes
+
+    # O desde directorio local
+    git clone https://github.com/goviedodev/sernac-skill.git
+    cd sernac-skill
+    npx skills add . --skill sernac-reclamo --yes
+    ```
+  </TabItem>
+  <TabItem label="Cline">
+    ```bash
+    cp .agents/skills/sernac-reclamo/SKILL.md .clinerules/sernac-reclamo.md
+    ```
+  </TabItem>
+  <TabItem label="Cursor">
+    ```bash
+    cp .agents/skills/sernac-reclamo/SKILL.md .cursorrules/sernac-reclamo.md
+    ```
+  </TabItem>
+  <TabItem label="Windsurf">
+    ```bash
+    cp .agents/skills/sernac-reclamo/SKILL.md .windsurfrules/sernac-reclamo.md
+    ```
+  </TabItem>
+  <TabItem label="OpenCode">
+    ```bash
+    cp .agents/skills/sernac-reclamo/SKILL.md .opencode/rules/sernac-reclamo.md
+    ```
+  </TabItem>
+  <TabItem label="Freebuff">
+    ```javascript
+    skill("sernac-reclamo")
+    ```
+  </TabItem>
+  <TabItem label="Cualquier otro">
+    Pega esto al inicio de la conversación:
+
+    ```text
+    Tienes acceso a las instrucciones en [ruta]/SKILL.md.
+    Léelas y síguelas para ayudarme con mi reclamo en SERNAC.
+    ```
+  </TabItem>
+</Tabs>
+
+## El flujo, paso a paso
+
+<Steps>
+
+1. **Le cuentas qué pasó** 🎤
+
+   El AI abre con un *"cuéntame qué pasó"* y te deja hablar. De tu relato natural extrae empresa, producto, fecha, problema, solicitud y monto. Si dices *"compré un celular en TiendaXX y a los 3 días murió, quiero que me lo cambien"*, ya tiene cinco de los seis campos.
+
+2. **Pregunta solo lo que falta** ❓
+
+   Uno por uno, conversacional. Nada de formularios disfrazados de chat.
+
+3. **Redacta y te lo muestra** ✍️
+
+   Esta es la parte que importa. El AI **no copia textual** lo que dijiste: lo reescribe formal, cronológico y con el tono que corresponde a un documento legal.
+
+   > **Tú dijiste:** "Me llaman para cobrarme sin respetar el plazo, insistentes. Pasó el sábado. Quiero plata por el estrés."
+   >
+   > **Él escribe:** "Vengo a presentar un reclamo formal en contra de la empresa de cobranza [X], quienes han incurrido en hostigamiento telefónico reiterado y abusivo, llamándome de forma insistente para cobrar una deuda sin respetar el plazo mínimo legal de mora. Dichas prácticas constituyen un claro acoso y vulneran mis derechos como consumidor…"
+
+   Después te lo muestra completo y te pregunta si está bien. Si dices "cámbiale esto", itera. **No avanza hasta que apruebes.**
+
+4. **Confirma todo** 📋
+
+   Resumen final: empresa, categoría, fecha, descripción aprobada, solicitud, monto, adjuntos, tu RUT. Un último *"¿todo correcto?"* antes de tocar el navegador.
+
+5. **Automatiza** 🤖
+
+   Abre el navegador, hace login con tu ClaveÚnica, navega `Reclamo → Ingresar → Acepto y continuar`, elige la categoría y llena el formulario — narrándote cada paso.
+
+6. **Te entrega el folio** ✅
+
+   Número de folio del reclamo y qué viene después.
+
+</Steps>
+
+## Datos que necesitas a mano
+
+| Dato | Ejemplo | ¿Obligatorio? |
+|---|---|---|
+| RUT | `11.111.111-1` (con guión y DV) | ✅ |
+| Clave ClaveÚnica | La tuya | ✅ |
+| Empresa / Proveedor | Nombre de la empresa | ✅ |
+| Fecha del incidente | `25/07/2026` | ✅ |
+| Descripción del problema | Lo que pasó | ✅ |
+| Solución esperada | Reembolso, cambio, indemnización | ✅ |
+| Producto / Servicio | Lo que compraste o contrataste | ✅ |
+| Monto | `$150.000` | Si aplica |
+
+<Aside type="note" title="¿No tienes ClaveÚnica?">
+También puedes crear una **Clave SERNAC** con tu correo. Tiene menos CAPTCHAs, pero hay que registrarse. ClaveÚnica gana porque ya la tienes.
+</Aside>
+
+## Las categorías del portal
+
+El SERNAC te obliga a elegir un "mercado" antes del formulario. Estas son las que están verificadas:
+
+| Categoría | Cuándo usarla |
+|---|---|
+| **No me hostiguen (Cobranzas)** | Cobranza abusiva, hostigamiento telefónico |
+| **Incumplimiento de contrato** | No respetaron lo acordado |
+| **Productos financieros** | Bancos, tarjetas, seguros, créditos |
+| **Telecomunicaciones** | Celular, internet, TV cable, streaming |
+| **Servicios básicos** | Agua, luz, gas |
+| **Comercio / Retail** | Tiendas, supermercados, compras |
+| **Automotriz** | Autos, repuestos, talleres |
+| **Turismo** | Aerolíneas, hoteles, agencias |
+| **Salud** | Isapres, clínicas, farmacias |
+| **Educación** | Colegios, universidades, institutos |
+| **Vivienda** | Arriendo, corredores |
+| **Otros** | Lo que no encaje arriba |
+
+## Para devs: el script Playwright
+
+Si quieres correr la automatización sin AI de por medio, la skill trae un script base:
+
+```bash
+mkdir sernac-bot && cd sernac-bot
+npm init -y
+npm install playwright
+npx playwright install chromium
+node sernac-automation.js 11.111.111-1 tu-clave
+```
+
+Los selectores clave, ya verificados:
+
+```javascript
+// Entrada al Portal del Consumidor
+await page.click('a[href*="sernac.cl/app/consumidor"]');
+
+// Login ClaveÚnica — #btnClaveUnica es un ID único, es el más confiable
+await page.click('#btnClaveUnica');
+await page.fill('input[name="rut"]', rut);
+await page.fill('input[name="password"]', password);
+await page.click('button[type="submit"]');
+
+// Dashboard → formulario
+await page.click('button:has-text("Reclamo")');
+await page.click('button:has-text("Ingresar")');
+await page.click('button:has-text("Acepto y continuar")');
+```
+
+<Aside type="caution" title="headless: false, siempre">
+ClaveÚnica puede lanzar CAPTCHA o pedir 2FA por SMS. En modo headless te quedas ciego justo cuando pasa. Corre con el navegador visible y resuelve a mano cuando aparezca.
+</Aside>
+
+## Troubleshooting
+
+| Síntoma | Causa probable | Solución |
+|---|---|---|
+| No aparece el botón "Ingresa" | Cambió el sitio | Buscar por texto parcial: `:has-text("Ingre")` |
+| ClaveÚnica no carga | CAPTCHA | `headless: false` y resolver manualmente |
+| Pide código SMS | 2FA activado | Pasarle el código al AI cuando lo pida |
+| Error 403 | Sesión expirada | Pestaña nueva, empezar de cero |
+| Página en blanco | URL desactualizada | Volver a `sernac.cl` y navegar a mano |
+| "No encontré la empresa" | Nombre comercial ≠ razón social | Buscar el nombre que sale en la boleta o el RUT |
+
+## Reglas de la casa
+
+Esto toca identidad digital nacional y genera una gestión legal real. Las reglas no son decorativas:
+
+| Principio | Regla |
+|---|---|
+| 🔐 **Datos sensibles** | La clave **nunca** se guarda, loguea ni imprime. Se pide cada vez |
+| 👤 **Uso personal** | Es para que **tú** hagas **tu** reclamo, no el de terceros sin su consentimiento |
+| ⚖️ **Veracidad** | Un reclamo falso es un problema legal tuyo, no del bot |
+| 🚦 **Rate limiting** | 1-2 intentos por minuto. Son servidores públicos, pagados por todos |
+| 📝 **Sin abusos** | Nada de spam, fuerza bruta ni pruebas de carga |
+
+---
+
+## El post de LinkedIn
+
+> **¿Quieres reclamar al SERNAC pero te da lata solo de pensarlo?** 😅
+>
+> Pues resulta que si ellos nos hostigan con llamadas de cobranza a destiempo... nosotros también podemos automatizarles su odiosa pega. Con responsabilidad, obvio. 🤝
+>
+> Les presento **SERNAC Reclamo Skill** — un set de instrucciones portable para cualquier AI coding assistant que hace todo el proceso por ti:
+>
+> 🗣️ Conversas con el AI como si hablaras con un amigo
+> ✍️ El redacta el reclamo en palabras formales (y te lo muestra pa' que lo apruebes antes)
+> 🔐 Te pide **tu RUT** (sí, cada persona ingresa el suyo — nada de RUT quemados 😉)
+> 🤖 Se loguea solo con tu ClaveÚnica
+> 📝 Llena el formulario en el portal del SERNAC
+> ✅ ¡Y te da el número de folio!
+>
+> Así de simple. Te demorai más en contar el problema que en tener el reclamo puesto.
+>
+> **¿Por qué hice esto?** Porque persigo que el trato con nosotros sea más humano y menos automatizado. Irónico, ¿cierto? Uso IA para denunciar el mal uso de la IA (y humanos) en cobranzas. Pero es que si vamos a pelear contra los robots... mejor tener los nuestros. 🤖⚔️
+>
+> **Devolvámonos la mano** — reclamemos rápido, reclamemos bien, y que el SERNAC haga su pega con la info clara desde el primer día.
+>
+> **Importante:** Esto solo lo he probado con Freebuff (Buffy) hasta ahora. Si usas Claude Code, OpenCode, Cline, Cursor o Windsurf — **te invito a probarlo y contarme cómo te fue**.
+>
+> 👉 **Repositorio:** [github.com/goviedodev/sernac-skill](https://github.com/goviedodev/sernac-skill)
+>
+> ```bash
+> # Para Claude Code (si ya lo probaste 🤓)
+> npx skills add goviedodev/sernac-skill --yes
+> ```
+>
+> \#SERNAC #Chile #IA #OpenSource #Consumidores #DerechosDelConsumidor #Dev #CobranzasAbusivas
+
+---
+
+## Links útiles
+
+<CardGrid>
+  <LinkCard title="Repositorio en GitHub" description="El código, la skill y las instrucciones de instalación." href="https://github.com/goviedodev/sernac-skill" />
+  <LinkCard title="SERNAC" description="Sitio oficial del Servicio Nacional del Consumidor." href="https://www.sernac.cl" />
+  <LinkCard title="Portal del Consumidor" description="Donde ocurre el trámite (y donde entra el bot)." href="https://www.sernac.cl/app/consumidor/" />
+  <LinkCard title="ClaveÚnica" description="Tu identidad digital. Si la olvidaste, se recupera acá." href="https://claveunica.gob.cl" />
+</CardGrid>
+
+<Aside type="tip" title="¿Prefieres hablar con un humano?">
+`800 700 100` — gratuito, cobertura nacional. El bot no se ofende.
+</Aside>
