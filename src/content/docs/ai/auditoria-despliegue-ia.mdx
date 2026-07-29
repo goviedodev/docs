@@ -1,0 +1,89 @@
+---
+title: Auditoría de Despliegue e IA
+description: Lo que encontré auditando nuestro propio despliegue (y por qué la IA no me lo iba a avisar) — Criterio técnico vs. IA.
+---
+
+Este artículo fue originalmente publicado por Gonzalo Oviedo en [LinkedIn](https://www.linkedin.com/pulse/lo-que-encontr%25C3%25A9-auditando-nuestro-propio-despliegue-y-oviedo-lambert-eoiaf) el 29 de julio de 2026. Es una reflexión profunda sobre la optimización de infraestructura (Docker, Cloud Run, GraalVM), el costo de la ineficiencia y el rol del criterio técnico en la era de la inteligencia artificial.
+
+---
+
+Me senté a revisar en serio la configuración de despliegue de nuestro servicio core en Cloud Run. No porque algo estuviera fallando. Precisamente porque nada estaba fallando.
+
+Encontré tres cosas. Ninguna rompía nada. Las tres costaban dinero.
+
+---
+
+### 1. Un `sh -c` que estaba cortando requests en cada deploy
+
+```dockerfile
+ENTRYPOINT ["sh", "-c", "java -jar app.jar"]
+```
+
+Lo miré varias veces antes de que me hiciera ruido. Se ve perfectamente normal.
+
+El problema: `sh` queda como PID 1 y Java como su hijo. Cuando Cloud Run despliega o escala hacia abajo, manda SIGTERM al PID 1. `sh` no propaga esa señal. Diez segundos después llega SIGKILL y la JVM muere de golpe, con requests en vuelo.
+
+:::tip[Impacto en producción]
+En producción eso se ve como 5xx intermitentes durante los deploys. El tipo de error que nadie logra reproducir porque **"solo pasa a veces"**.
+:::
+
+La solución es una palabra: `exec` (o usar la sintaxis de array directo sin shell: `ENTRYPOINT ["java", "-jar", "app.jar"]`).
+
+Una palabra que ninguna IA me iba a agregar, porque **yo nunca le pregunté qué pasa con las señales del sistema operativo cuando el contenedor se apaga.**
+
+---
+
+### 2. Un comentario que normalizaba 15 minutos perdidos por deploy
+
+```dockerfile
+# Deshabilitado porque falla con Spring Boot 3 + GraalVM
+# RUN ./mvnw dependency:go-offline
+```
+
+Falló, se comentó, se siguió. Todos hemos hecho eso.
+
+El costo real: cada build baja el repositorio Maven completo desde cero y encima recompila la imagen nativa. **Entre 10 y 20 minutos por deploy.**
+
+:::danger[Costo invisible]
+Con un equipo de 5 personas y 6 deploys diarios son más de 60 horas mensuales de CI. Y eso es lo barato. Lo caro es el tiempo humano mirando el pipeline antes de poder soltar un hotfix.
+:::
+
+El diagnóstico correcto no era arreglar `go-offline`. Era usar cache mounts de BuildKit y borrar la línea. Build de 2 minutos.
+
+La distancia entre *"lo comenté porque fallaba"* y *"entendí por qué fallaba"* **son 60 horas al mes.**
+
+---
+
+### 3. Rendimiento que estaba ahí, gratis, y no estábamos usando
+
+Compilamos a binario nativo con GraalVM Community. Correcto sobre el papel.
+
+Pero la distribución Community no soporta Profile-Guided Optimizations (PGO). Y PGO da típicamente **20-40% más de throughput**, justo en el punto donde una imagen nativa pierde frente a una JVM con JIT.
+
+:::note[Factura del cloud]
+20-40% más de throughput es 20-40% menos instancias para el mismo tráfico. Eso es facturación de Cloud Run, todos los meses.
+:::
+
+Nadie decidió no usarlo. Simplemente no sabíamos que había una decisión ahí.
+
+---
+
+### Lo que me llevo de esto
+
+Ninguno de los tres problemas rompió nada. Ese es exactamente el punto.
+
+**Llevo más de 15 años haciendo esto y uso IA todos los días.** Escribe mejor código que yo en la mitad del tiempo. Lo que no hace es preguntarme qué pasa con las señales del kernel cuando escala mi contenedor, ni advertirme que ese comentario inocente me cuesta 60 horas al mes.
+
+Esa pregunta la tengo que traer yo. Y viene de haber estado despierto a las 3 AM entendiendo por qué el deploy tiró 5xx.
+
+:::tip[Junior vs. Senior con IA]
+Un junior con IA produce mucho código rápido. Un senior con IA produce el mismo código **y sabe qué preguntarle**. La diferencia no se ve en la demo. Se ve en la factura del cloud, en el tiempo de ciclo del equipo y en los incidentes de producción.
+:::
+
+La IA no reemplaza el criterio técnico. **Lo multiplica** — en la dirección en que ya venías apuntando.
+
+> **Si venías apuntando mal, ahora te equivocas más rápido y a mayor escala.**
+
+---
+
+*¿Cuándo fue la última vez que alguien de tu equipo auditó el Dockerfile que llevas 8 meses desplegando sin tocar?*
