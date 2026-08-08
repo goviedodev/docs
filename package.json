@@ -7,6 +7,7 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "preview:cf": "astro build && npx wrangler pages dev dist --kv HITS",
     "astro": "astro"
   },
   "engines": {

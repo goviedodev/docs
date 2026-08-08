@@ -1,0 +1,81 @@
+---
+// VisitTracker — registra la visita y publica el total.
+//
+// Va inyectado en FooterOverride.astro, o sea que corre en TODAS las páginas:
+// el número es el total del sitio, así que alguien que entra directo a un
+// artículo también cuenta. No pinta nada por su cuenta; deja el total en
+// cualquier [data-visit-count] que exista en la página (hoy solo la portada).
+//
+// Deduplicación: una visita por navegador y por día, marcada en localStorage.
+// Sin cookies, sin identificadores, sin huella digital.
+---
+
+<script is:inline>
+  (function () {
+    var API = '/api/hits';
+    var STORE_KEY = 'ledger:last-visit';
+    var today = new Date().toISOString().slice(0, 10);
+
+    var firstVisitToday = false;
+    try {
+      firstVisitToday = window.localStorage.getItem(STORE_KEY) !== today;
+    } catch (e) {
+      // localStorage bloqueado (modo privado, permisos): sin forma de deduplicar
+      // preferimos subcontar antes que inflar el número en cada recarga.
+      firstVisitToday = false;
+    }
+
+    function format(n) {
+      try {
+        return new Intl.NumberFormat('es-CL').format(n);
+      } catch (e) {
+        return String(n);
+      }
+    }
+
+    function paint(total) {
+      var out = document.querySelector('[data-visit-count]');
+      if (!out) return; // página sin contador visible: el ping ya se hizo igual
+
+      var block = document.querySelector('[data-visit-block]');
+      if (block) block.removeAttribute('hidden');
+
+      var reduced =
+        window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (reduced || total <= 0) {
+        out.textContent = format(total);
+        return;
+      }
+
+      var started = null;
+      var DURATION = 900;
+      requestAnimationFrame(function step(now) {
+        if (started === null) started = now;
+        var p = Math.min((now - started) / DURATION, 1);
+        var eased = p === 1 ? 1 : 1 - Math.pow(2, -10 * p); // easeOutExpo
+        out.textContent = format(Math.round(total * eased));
+        if (p < 1) requestAnimationFrame(step);
+      });
+    }
+
+    fetch(API, { method: firstVisitToday ? 'POST' : 'GET' })
+      .then(function (res) {
+        return res.ok ? res.json() : null;
+      })
+      .then(function (data) {
+        if (!data || typeof data.count !== 'number') return;
+        if (firstVisitToday) {
+          try {
+            window.localStorage.setItem(STORE_KEY, today);
+          } catch (e) {}
+        }
+        paint(data.count);
+      })
+      .catch(function () {
+        // Contador caído o `astro dev` sin Functions: el bloque queda oculto
+        // y la página se comporta exactamente igual que antes.
+      });
+  })();
+</script>

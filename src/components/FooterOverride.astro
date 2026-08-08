@@ -1,7 +1,10 @@
 ---
 // FooterOverride — extends Starlight's default footer with Mermaid modal support
+// y el ping del contador de visitas (invisible, corre en todas las páginas).
 import StarlightFooter from '@astrojs/starlight/components/Footer.astro';
 import MermaidModal from './MermaidModal.astro';
+import VisitTracker from './VisitTracker.astro';
 ---
 <StarlightFooter />
 <MermaidModal />
+<VisitTracker />

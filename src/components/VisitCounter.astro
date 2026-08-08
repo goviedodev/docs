@@ -1,0 +1,108 @@
+---
+// VisitCounter — bloque visible con el total de visitas del sitio.
+//
+// No hace peticiones: solo expone [data-visit-count] para que VisitTracker
+// (inyectado en el footer de todas las páginas) escriba el número ahí.
+//
+// Nace con `hidden`: si la API no responde, el bloque nunca aparece en vez de
+// mostrar un contador roto. El min-height reserva el espacio para no provocar
+// salto de layout cuando se revela.
+---
+
+<aside class="visits" data-visit-block hidden>
+  <span class="visits-figure">
+    <span class="visits-number" data-visit-count aria-live="polite">0</span>
+  </span>
+  <span class="visits-copy">
+    <span class="visits-label">
+      <span class="visits-dot" aria-hidden="true"></span>
+      Visitas al sitio
+    </span>
+    <span class="visits-note">Únicas por día · sin cookies ni rastreo de terceros</span>
+  </span>
+</aside>
+
+<style>
+  .visits {
+    /* inline-flex + fit-content: la caja abraza su contenido en vez de
+       estirarse a todo el ancho, que dejaba el número perdido a la izquierda. */
+    display: inline-flex;
+    width: fit-content;
+    max-width: 100%;
+    align-items: center;
+    gap: 1.15rem;
+    min-height: 4.75rem;
+    margin-top: 2.5rem;
+    padding: 1rem 1.4rem;
+    border: 1px solid var(--sl-color-gray-5, #27272a);
+    border-left: 3px solid var(--sl-color-accent, #3b82f6);
+    border-radius: 0.75rem;
+    background: var(--sl-color-gray-6, #18181b);
+  }
+
+  .visits[hidden] {
+    display: none;
+  }
+
+  .visits-figure {
+    display: flex;
+    align-items: baseline;
+    padding-right: 1.25rem;
+    border-right: 1px solid var(--sl-color-gray-5, #27272a);
+  }
+
+  .visits-number {
+    font-family: var(--sl-font-mono, monospace);
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--sl-color-accent, #3b82f6);
+    /* ancho fijo por dígito: el conteo animado no empuja el texto de al lado */
+    font-variant-numeric: tabular-nums;
+  }
+
+  .visits-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  .visits-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--sl-font-mono, monospace);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-2, #d4d4d8);
+  }
+
+  .visits-dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: var(--sl-color-accent, #3b82f6);
+    box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--sl-color-accent, #3b82f6) 22%, transparent);
+  }
+
+  .visits-note {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--sl-color-gray-3, #a1a1aa);
+  }
+
+  @media (max-width: 30rem) {
+    .visits {
+      gap: 0.9rem;
+      padding: 1rem 1.15rem;
+    }
+
+    .visits-figure {
+      padding-right: 0.9rem;
+    }
+  }
+</style>
