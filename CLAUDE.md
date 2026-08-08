@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+> **Antes de empezar, leer [`PENDIENTES.md`](PENDIENTES.md).** Hay un bloqueante activo: Cloudflare Pages quedó conectado al repo viejo, así que los push **no despliegan**.
+
 ## Qué es este repo
 
 Sitio de documentación personal ("Engineering Ledger" de Gonzalo Oviedo) construido con **Astro 6 + Starlight 0.38** y el tema `starlight-theme-black`. El contenido está **en español** — títulos, descripciones, prosa y mensajes de commit siguen esa convención.
