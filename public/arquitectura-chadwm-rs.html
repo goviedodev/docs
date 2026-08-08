@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Cómo funciona el port de chadwm (dwm en C) a Rust: tabla de clientes, tablas de punteros a función, división en módulos y el binario en C como oráculo.">
+  <title>chadwm-rs — cómo funciona el port</title>
+
+  <style>
+    /* ---------- tokens: tema claro completo en :root ---------- */
+    :root {
+      --ground:      #f5f7fa;
+      --surface:     #ebeff5;
+      --surface-2:   #e0e6ee;
+      --ink:         #232830;
+      --ink-muted:   #5b6472;
+      --ink-faint:   #8b95a4;
+      --rule:        #ccd4de;
+      --accent:      #1f6fb2;   /* onedark blue, oscurecido para fondo claro */
+      --accent-soft: #d7e7f5;
+      --ok:          #2f7a58;   /* onedark green  */
+      --bug:         #b83a45;   /* onedark red    */
+      --warn:        #8a6a1f;   /* onedark yellow */
+
+      --mono: ui-monospace, "JetBrains Mono", "JetBrainsMono Nerd Font", "SF Mono",
+              Menlo, Consolas, monospace;
+      --serif: ui-serif, "Iowan Old Style", Charter, "Bitstream Charter", Georgia, serif;
+
+      --measure: 68ch;
+      --step--1: 0.8125rem;
+      --step-0:  1.0625rem;
+      --step-1:  1.25rem;
+      --step-2:  1.5rem;
+      --step-3:  2rem;
+      --step-4:  clamp(2.25rem, 1.6rem + 2.4vw, 3.25rem);
+    }
+
+    /* ---------- tema oscuro por preferencia del sistema ---------- */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --ground:      #1e222a;   /* onedark black, el fondo de la barra */
+        --surface:     #252a33;
+        --surface-2:   #2e323a;   /* onedark gray2 */
+        --ink:         #abb2bf;   /* onedark white */
+        --ink-muted:   #8b93a1;
+        --ink-faint:   #646c7a;
+        --rule:        #363b45;
+        --accent:      #61afef;   /* onedark blue, sin tocar */
+        --accent-soft: #22303d;
+        --ok:          #7ec7a2;   /* onedark green */
+        --bug:         #e06c75;   /* onedark red   */
+        --warn:        #ebcb8b;   /* onedark yellow */
+      }
+    }
+
+    /* ---------- tema oscuro por elección explícita ---------- */
+    :root[data-theme="dark"] {
+      --ground:      #1e222a;
+      --surface:     #252a33;
+      --surface-2:   #2e323a;
+      --ink:         #abb2bf;
+      --ink-muted:   #8b93a1;
+      --ink-faint:   #646c7a;
+      --rule:        #363b45;
+      --accent:      #61afef;
+      --accent-soft: #22303d;
+      --ok:          #7ec7a2;
+      --bug:         #e06c75;
+      --warn:        #ebcb8b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: var(--step-0);
+      line-height: 1.65;
+      margin: 0;
+      padding: 0 1.25rem 6rem;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap { max-width: 1040px; margin: 0 auto; }
+    .prose { max-width: var(--measure); }
+
+    /* ---------- cabecera ---------- */
+    header.masthead {
+      padding: 4rem 0 2.5rem;
+      border-bottom: 1px solid var(--rule);
+      margin-bottom: 3.5rem;
+    }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: var(--step--1);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin: 0 0 1.25rem;
+    }
+    h1 {
+      font-size: var(--step-4);
+      line-height: 1.08;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+      margin: 0 0 1.25rem;
+      max-width: 28ch;
+    }
+    h1 .rs { color: var(--accent); }
+    .standfirst {
+      font-size: var(--step-1);
+      color: var(--ink-muted);
+      max-width: 60ch;
+      margin: 0 0 2.25rem;
+      text-wrap: pretty;
+    }
+
+    /* fila de símbolos de layout reales de config.h */
+    .symbols {
+      display: flex; flex-wrap: wrap; gap: 0.5rem;
+      font-family: var(--mono); font-size: var(--step--1);
+      color: var(--ink-faint);
+      margin: 0 0 2rem; padding: 0; list-style: none;
+    }
+    .symbols li {
+      border: 1px solid var(--rule); border-radius: 2px;
+      padding: 0.2rem 0.55rem; background: var(--surface);
+    }
+    .symbols li:first-child { color: var(--accent); border-color: var(--accent); }
+
+    .stats {
+      display: flex; flex-wrap: wrap; gap: 2.5rem;
+      margin: 0; padding: 0;
+    }
+    .stats div { display: flex; flex-direction: column; gap: 0.15rem; }
+    .stats dt {
+      font-family: var(--mono); font-size: var(--step--1);
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint);
+    }
+    .stats dd {
+      margin: 0; font-family: var(--mono); font-size: var(--step-2);
+      font-variant-numeric: tabular-nums; color: var(--ink);
+    }
+    .stats dd.hi { color: var(--ok); }
+
+    /* ---------- secciones ---------- */
+    section { margin-bottom: 4.5rem; }
+    h2 {
+      font-size: var(--step-3); line-height: 1.15; font-weight: 600;
+      letter-spacing: -0.01em; text-wrap: balance;
+      margin: 0 0 0.75rem; max-width: 34ch;
+    }
+    h3 {
+      font-size: var(--step-1); font-weight: 600;
+      margin: 2.5rem 0 0.5rem; max-width: 40ch;
+    }
+    .sect-label {
+      font-family: var(--mono); font-size: var(--step--1);
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--accent); margin: 0 0 0.6rem;
+    }
+    p { margin: 0 0 1.1rem; text-wrap: pretty; }
+    code {
+      font-family: var(--mono); font-size: 0.9em;
+      background: var(--surface); border: 1px solid var(--rule);
+      border-radius: 2px; padding: 0.08em 0.34em;
+    }
+    strong { font-weight: 600; color: var(--ink); }
+    a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+    a:focus-visible, li:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px;
+    }
+
+    /* ---------- figuras ---------- */
+    figure {
+      margin: 2rem 0 2.5rem;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 3px;
+      padding: 1.5rem 1.25rem 1rem;
+    }
+    .svg-scroll { overflow-x: auto; }
+    figure svg { display: block; max-width: 100%; height: auto; min-width: 620px; }
+    figcaption {
+      font-family: var(--mono); font-size: var(--step--1); line-height: 1.5;
+      color: var(--ink-muted); margin-top: 1.1rem;
+      padding-top: 0.9rem; border-top: 1px solid var(--rule);
+      max-width: 84ch;
+    }
+
+    /* clases usadas por los SVG (nada de <style> dentro del svg) */
+    .d-box   { fill: var(--ground); stroke: currentColor; stroke-width: 1.25; }
+    .d-box-s { fill: var(--surface-2); stroke: var(--rule); stroke-width: 1.25; }
+    .d-box-a { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+    .d-line  { stroke: currentColor; stroke-width: 1.25; fill: none; }
+    .d-line-a{ stroke: var(--accent); stroke-width: 1.75; fill: none; }
+    .d-line-d{ stroke: var(--warn); stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+    .d-line-ok{ stroke: var(--ok); stroke-width: 1.75; fill: none; }
+    .d-t     { font-family: var(--mono); font-size: 12px; fill: var(--ink); }
+    .d-t-sm  { font-family: var(--mono); font-size: 10.5px; fill: var(--ink-muted); }
+    .d-t-lbl { font-family: var(--mono); font-size: 10.5px; fill: var(--ink-faint); }
+    .d-t-a   { font-family: var(--mono); font-size: 11px; fill: var(--accent); }
+    .d-t-warn{ font-family: var(--mono); font-size: 10.5px; fill: var(--warn); }
+    .d-t-ok  { font-family: var(--mono); font-size: 11px; fill: var(--ok); }
+    .d-t-bug { font-family: var(--mono); font-size: 11px; fill: var(--bug); }
+    .d-t-b   { font-family: var(--mono); font-size: 12px; fill: var(--ink); font-weight: 600; }
+    .d-head  { fill: var(--accent); }
+    .d-head-w{ fill: var(--warn); }
+    .d-head-ok{ fill: var(--ok); }
+
+    /* ---------- avisos y listas ---------- */
+    .callout {
+      border-left: 3px solid var(--accent);
+      background: var(--surface);
+      padding: 1rem 1.25rem;
+      margin: 1.75rem 0;
+      max-width: var(--measure);
+    }
+    .callout.bug { border-left-color: var(--bug); }
+    .callout p:last-child { margin-bottom: 0; }
+    .callout .tag {
+      font-family: var(--mono); font-size: var(--step--1);
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--accent); display: block; margin-bottom: 0.35rem;
+    }
+    .callout.bug .tag { color: var(--bug); }
+
+    ul.plain { max-width: var(--measure); padding-left: 1.1rem; }
+    ul.plain li { margin-bottom: 0.55rem; }
+
+    .tbl-scroll { overflow-x: auto; margin: 1.75rem 0; }
+    table { border-collapse: collapse; font-size: var(--step--1); min-width: 520px; }
+    th, td {
+      text-align: left; padding: 0.5rem 1rem 0.5rem 0;
+      border-bottom: 1px solid var(--rule); vertical-align: top;
+    }
+    th {
+      font-family: var(--mono); font-weight: 500;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--ink-faint); font-size: var(--step--1);
+    }
+    td.m { font-family: var(--mono); white-space: nowrap; }
+    td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; padding-right: 1.5rem; }
+
+    footer.end {
+      border-top: 1px solid var(--rule); padding-top: 1.75rem;
+      font-family: var(--mono); font-size: var(--step--1);
+      color: var(--ink-faint); max-width: var(--measure);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">Port espejo · C → Rust</p>
+    <h1>Cómo funciona <span class="rs">chadwm-rs</span></h1>
+    <p class="standfirst">
+      Un window manager de X11 no es una jerarquía de objetos: es un bucle de eventos
+      colgando de tres tablas de punteros a función y un bloque de estado global mutable.
+      Entender el port es entender esas cuatro cosas.
+    </p>
+    <ul class="symbols">
+      <li>[]=</li><li>[M]</li><li>[@]</li><li>[\]</li><li>H[]</li>
+      <li>TTT</li><li>HHH</li><li>|M|</li><li>&gt;&lt;&gt;</li>
+    </ul>
+    <dl class="stats">
+      <div><dt>C portado</dt><dd>5 678</dd></div>
+      <div><dt>Rust</dt><dd>8 679</dd></div>
+      <div><dt>Módulos</dt><dd>10</dd></div>
+      <div><dt>Fotogramas idénticos</dt><dd class="hi">19/19</dd></div>
+    </dl>
+  </header>
+
+  <!-- ================= 1. el bucle ================= -->
+  <section>
+    <p class="sect-label">01 · El mecanismo</p>
+    <h2>Todo pasa por una tabla que empieza vacía</h2>
+    <div class="prose">
+      <p>
+        El programa hace dos cosas: arranca y luego gira. En el arranque, <code>setup()</code>
+        abre el display, reserva colores y cursores, y llama a <code>init_handlers()</code>.
+        Después, <code>run()</code> se queda bloqueado en <code>XNextEvent</code> hasta que
+        el servidor X le pasa un evento, mira el tipo, y salta a la función que haya en esa
+        posición de la tabla.
+      </p>
+      <p>
+        Los handlers no dibujan nada por sí mismos. Modifican el estado global —qué monitor
+        está seleccionado, qué cliente tiene el foco, la lista enlazada de ventanas— y luego
+        llaman a <code>arrange()</code>, que recalcula geometrías y las empuja a Xlib. El
+        servidor X aplica los cambios y, si eso genera nuevos eventos, el ciclo se repite.
+      </p>
+    </div>
+
+    <figure>
+      <div class="svg-scroll">
+        <svg viewBox="0 0 1000 392" role="img"
+             aria-label="Diagrama del ciclo de vida de un evento: main llama a setup, que llena la tabla handler con quince entradas, y luego a run. En el bucle, el servidor X entrega un evento por XNextEvent, la tabla handler despacha al manejador correspondiente en events.rs, este llama a wm, bar o layouts, que mutan los globals de state.rs, y arrange devuelve las nuevas geometrías al servidor X mediante Xlib.">
+          <defs>
+            <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+            </marker>
+            <marker id="a1a" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" class="d-head"/>
+            </marker>
+            <marker id="a1w" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" class="d-head-w"/>
+            </marker>
+          </defs>
+
+          <!-- banda de arranque -->
+          <text x="24" y="24" class="d-t-lbl">ARRANQUE · UNA VEZ</text>
+          <rect x="24"  y="34" width="104" height="46" rx="2" class="d-box"/>
+          <text x="76"  y="62" class="d-t" text-anchor="middle">main()</text>
+          <line x1="128" y1="57" x2="164" y2="57" class="d-line" marker-end="url(#a1)"/>
+          <rect x="166" y="34" width="112" height="46" rx="2" class="d-box"/>
+          <text x="222" y="62" class="d-t" text-anchor="middle">setup()</text>
+          <line x1="278" y1="57" x2="314" y2="57" class="d-line" marker-end="url(#a1)"/>
+          <rect x="316" y="34" width="104" height="46" rx="2" class="d-box"/>
+          <text x="368" y="62" class="d-t" text-anchor="middle">scan()</text>
+          <line x1="420" y1="57" x2="456" y2="57" class="d-line" marker-end="url(#a1)"/>
+          <rect x="458" y="34" width="104" height="46" rx="2" class="d-box-a"/>
+          <text x="510" y="62" class="d-t-a" text-anchor="middle">run()</text>
+
+          <!-- init_handlers: la dependencia crítica -->
+          <path d="M 222 80 L 222 116 L 300 116 L 300 150" class="d-line-d" marker-end="url(#a1w)"/>
+          <text x="312" y="106" class="d-t-warn">init_handlers() rellena 15 entradas</text>
+          <text x="312" y="121" class="d-t-warn">si no se llama, la tabla queda en None</text>
+          <text x="312" y="136" class="d-t-warn">y TODO evento se descarta en silencio</text>
+
+          <!-- banda del bucle -->
+          <text x="24" y="172" class="d-t-lbl">BUCLE · POR CADA EVENTO</text>
+
+          <rect x="24"  y="182" width="112" height="62" rx="2" class="d-box-s"/>
+          <text x="80"  y="207" class="d-t" text-anchor="middle">servidor</text>
+          <text x="80"  y="223" class="d-t" text-anchor="middle">X</text>
+
+          <line x1="136" y1="213" x2="196" y2="213" class="d-line-a" marker-end="url(#a1a)"/>
+          <text x="166" y="205" class="d-t-a" text-anchor="middle">XNextEvent</text>
+
+          <!-- tabla handler -->
+          <rect x="198" y="176" width="188" height="74" rx="2" class="d-box"/>
+          <text x="292" y="194" class="d-t-b" text-anchor="middle">handler[ev.type]</text>
+          <line x1="198" y1="202" x2="386" y2="202" class="d-line"/>
+          <text x="208" y="217" class="d-t-sm">KeyPress      → keypress</text>
+          <text x="208" y="231" class="d-t-sm">MapRequest    → maprequest</text>
+          <text x="208" y="245" class="d-t-sm">…             → …</text>
+
+          <line x1="386" y1="213" x2="430" y2="213" class="d-line-a" marker-end="url(#a1a)"/>
+
+          <rect x="432" y="182" width="150" height="62" rx="2" class="d-box"/>
+          <text x="507" y="207" class="d-t" text-anchor="middle">events.rs</text>
+          <text x="507" y="223" class="d-t-sm" text-anchor="middle">el manejador</text>
+
+          <line x1="582" y1="213" x2="626" y2="213" class="d-line" marker-end="url(#a1)"/>
+
+          <rect x="628" y="182" width="164" height="62" rx="2" class="d-box"/>
+          <text x="710" y="203" class="d-t" text-anchor="middle">wm.rs · bar.rs</text>
+          <text x="710" y="219" class="d-t" text-anchor="middle">layouts.rs</text>
+          <text x="710" y="235" class="d-t-sm" text-anchor="middle">deciden qué cambia</text>
+
+          <line x1="792" y1="213" x2="836" y2="213" class="d-line" marker-end="url(#a1)"/>
+          <text x="814" y="205" class="d-t-lbl" text-anchor="middle">muta</text>
+
+          <rect x="838" y="182" width="138" height="62" rx="2" class="d-box-s"/>
+          <text x="907" y="203" class="d-t" text-anchor="middle">state.rs</text>
+          <text x="907" y="219" class="d-t-sm" text-anchor="middle">selmon · mons</text>
+          <text x="907" y="235" class="d-t-sm" text-anchor="middle">static mut</text>
+
+          <!-- retorno a X -->
+          <path d="M 907 244 L 907 306 L 80 306 L 80 244" class="d-line-a" marker-end="url(#a1a)"/>
+          <text x="494" y="326" class="d-t-a" text-anchor="middle">arrange() → Xlib: XMoveResizeWindow · XSetInputFocus · drw_map</text>
+          <text x="494" y="344" class="d-t-lbl" text-anchor="middle">el servidor aplica la geometría; si eso genera eventos nuevos, el bucle vuelve a empezar</text>
+        </svg>
+      </div>
+      <figcaption>
+        La tabla <code>handler[]</code> es el único punto por el que entra el trabajo, y arranca
+        entera en <code>None</code>. En C se inicializa con un <em>designated initializer</em>
+        que Rust no puede replicar entre módulos, así que el port la rellena a mano desde
+        <code>setup()</code>. Omitir esa llamada no da error de compilación: da un WM que
+        arranca, dibuja la barra y luego ignora el teclado y el ratón para siempre.
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- ================= 2. las tres tablas ================= -->
+  <section>
+    <p class="sect-label">02 · Indirección</p>
+    <h2>Tres tablas de punteros a función, no una</h2>
+    <div class="prose">
+      <p>
+        La primera tabla despacha eventos. Pero dentro de <code>keypress</code> hay una
+        segunda: recorre <code>keys[]</code> buscando el atajo que coincida y llama a su
+        función. Y dentro de <code>arrangemon</code> hay una tercera: el layout activo
+        <em>es</em> un puntero a función guardado en el monitor.
+      </p>
+      <p>
+        Por eso el port conserva punteros crudos en lugar de <code>enum</code> o
+        <code>Box&lt;dyn Fn&gt;</code>: el C compara identidad de esos punteros
+        —<code>arrange == monocle</code>— para decidir si mostrar la barra de pestañas o
+        cómo arrastrar el divisor. Traducir eso a algo más idiomático rompería el
+        comportamiento.
+      </p>
+    </div>
+
+    <figure>
+      <div class="svg-scroll">
+        <svg viewBox="0 0 1000 372" role="img"
+             aria-label="Diagrama de las tres tablas de punteros a función del port. La primera, handler indexada por tipo de evento, la llena init_handlers y la llama run. La segunda, keys, es constante en config.rs y la recorre keypress. La tercera, el campo arrange del layout activo del monitor, viene de la tabla layouts de config.rs y la invoca arrangemon. Las tres almacenan punteros a función cuya identidad el C compara, por lo que el port debe preservarla.">
+          <defs>
+            <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+            </marker>
+          </defs>
+
+          <!-- columna 1 -->
+          <text x="24" y="22" class="d-t-lbl">① EVENTOS</text>
+          <rect x="24" y="34" width="292" height="58" rx="2" class="d-box"/>
+          <text x="170" y="58" class="d-t-b" text-anchor="middle">handler[LASTEvent]</text>
+          <text x="170" y="78" class="d-t-sm" text-anchor="middle">indexada por ev.type</text>
+          <text x="24"  y="112" class="d-t-a">unsafe fn(*mut XEvent)</text>
+          <line x1="170" y1="124" x2="170" y2="158" class="d-line" marker-end="url(#a2)"/>
+          <rect x="24" y="160" width="292" height="46" rx="2" class="d-box-s"/>
+          <text x="170" y="180" class="d-t-sm" text-anchor="middle">la llena  events::init_handlers()</text>
+          <text x="170" y="196" class="d-t-sm" text-anchor="middle">la llama  core::run()</text>
+
+          <!-- columna 2 -->
+          <text x="354" y="22" class="d-t-lbl">② ATAJOS</text>
+          <rect x="354" y="34" width="292" height="58" rx="2" class="d-box"/>
+          <text x="500" y="58" class="d-t-b" text-anchor="middle">keys[N].func</text>
+          <text x="500" y="78" class="d-t-sm" text-anchor="middle">búsqueda lineal por keysym + mods</text>
+          <text x="354" y="112" class="d-t-a">unsafe fn(*const Arg)</text>
+          <line x1="500" y1="124" x2="500" y2="158" class="d-line" marker-end="url(#a2)"/>
+          <rect x="354" y="160" width="292" height="46" rx="2" class="d-box-s"/>
+          <text x="500" y="180" class="d-t-sm" text-anchor="middle">la define  config.rs (const)</text>
+          <text x="500" y="196" class="d-t-sm" text-anchor="middle">la recorre events::keypress()</text>
+
+          <!-- columna 3 -->
+          <text x="684" y="22" class="d-t-lbl">③ LAYOUT</text>
+          <rect x="684" y="34" width="292" height="58" rx="2" class="d-box-a"/>
+          <text x="830" y="58" class="d-t-b" text-anchor="middle">lt[sellt]-&gt;arrange</text>
+          <text x="830" y="78" class="d-t-sm" text-anchor="middle">guardado en cada Monitor</text>
+          <text x="684" y="112" class="d-t-a">unsafe fn(*mut Monitor)</text>
+          <line x1="830" y1="124" x2="830" y2="158" class="d-line" marker-end="url(#a2)"/>
+          <rect x="684" y="160" width="292" height="46" rx="2" class="d-box-s"/>
+          <text x="830" y="180" class="d-t-sm" text-anchor="middle">la define  config.rs layouts[]</text>
+          <text x="830" y="196" class="d-t-sm" text-anchor="middle">la invoca  wm::arrangemon()</text>
+
+          <!-- banda inferior: la consecuencia -->
+          <line x1="24" y1="238" x2="976" y2="238" class="d-line"/>
+          <text x="24" y="262" class="d-t-b">La consecuencia para el port</text>
+          <text x="24" y="284" class="d-t-sm">El C no solo LLAMA a través de estos punteros: compara su identidad para tomar decisiones.</text>
+          <text x="24" y="302" class="d-t-a">if (m-&gt;lt[m-&gt;sellt]-&gt;arrange == monocle)   →   mostrar la barra de pestañas</text>
+          <text x="24" y="324" class="d-t-sm">Rust avisa de que comparar punteros a función no es fiable. Los 10 warnings son intencionados:</text>
+          <text x="24" y="342" class="d-t-sm">silenciarlos «arreglando» la comparación cambiaría el comportamiento. Se coercionan siempre</text>
+          <text x="24" y="360" class="d-t-sm">desde el mismo sitio —<tspan class="d-t-a">layouts::monocle as LayoutFn</tspan>— para que la identidad sobreviva.</text>
+        </svg>
+      </div>
+      <figcaption>
+        Las tres tablas tienen firmas distintas y dueños distintos, pero el mismo patrón:
+        una función anónima invocada por índice. Es lo que hace a dwm configurable en tiempo
+        de compilación sin capas de abstracción — y lo que obliga al port a quedarse en
+        punteros crudos.
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- ================= 3. módulos ================= -->
+  <section>
+    <p class="sect-label">03 · Diseño de módulos</p>
+    <h2>Un archivo de 3 896 líneas repartido en cinco</h2>
+    <div class="prose">
+      <p>
+        El C vive casi entero en <code>dwm.c</code>, con los parches incluidos como
+        <code>#include</code> de archivos <code>.c</code> en lugar de unidades de compilación
+        separadas. El port lo corta por responsabilidad, con una regla: cada función mantiene
+        su nombre en C, para que ambos árboles se puedan diferenciar línea a línea.
+      </p>
+      <p>
+        <code>state.rs</code> es distinto en especie. No es «los tipos»: es el estado global
+        mutable que en C son <code>static</code> de ámbito de archivo. Todos los demás módulos
+        lo leen y lo escriben. Esa es la forma real del programa.
+      </p>
+    </div>
+
+    <figure>
+      <div class="svg-scroll">
+        <svg viewBox="0 0 1000 496" role="img"
+             aria-label="Diagrama del reparto de módulos. dwm.c, de 3896 líneas, se divide en events.rs, wm.rs, core.rs y bar.rs. drw.c más util.c se convierten en drw.rs. vanitygaps.c, movestack.c y shiftview.c pasan a layouts.rs. config.h con el tema onedark se traduce a config.rs. imlib2.rs no tiene contraparte en C: son declaraciones FFI escritas a mano. Las structs, enums, globals y macros de dwm.c forman state.rs, el estado global mutable que todos los módulos leen y escriben.">
+          <defs>
+            <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+            </marker>
+            <marker id="a3a" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" class="d-head"/>
+            </marker>
+          </defs>
+
+          <text x="24"  y="22" class="d-t-lbl">FUENTE EN C</text>
+          <text x="612" y="22" class="d-t-lbl">MÓDULO EN RUST</text>
+
+          <!-- dwm.c -->
+          <rect x="24" y="34" width="196" height="150" rx="2" class="d-box"/>
+          <text x="122" y="58"  class="d-t-b" text-anchor="middle">dwm.c</text>
+          <text x="122" y="76"  class="d-t-sm" text-anchor="middle">3 896 líneas</text>
+          <line x1="40" y1="88" x2="204" y2="88" class="d-line"/>
+          <text x="40" y="106" class="d-t-sm">manejadores de eventos</text>
+          <text x="40" y="122" class="d-t-sm">ciclo de vida de clientes</text>
+          <text x="40" y="138" class="d-t-sm">monitores · EWMH</text>
+          <text x="40" y="154" class="d-t-sm">barra · pestañas · systray</text>
+          <text x="40" y="172" class="d-t-sm">structs · globals · macros</text>
+
+          <!-- fan-out desde dwm.c -->
+          <path d="M 220 100 C 400 100 420 60 600 60"   class="d-line-a" marker-end="url(#a3a)"/>
+          <path d="M 220 112 C 400 112 420 116 600 116" class="d-line-a" marker-end="url(#a3a)"/>
+          <path d="M 220 124 C 400 124 420 172 600 172" class="d-line-a" marker-end="url(#a3a)"/>
+          <path d="M 220 140 C 400 140 420 228 600 228" class="d-line-a" marker-end="url(#a3a)"/>
+
+          <rect x="602" y="38"  width="180" height="44" rx="2" class="d-box"/>
+          <text x="692" y="65"  class="d-t" text-anchor="middle">events.rs</text>
+          <text x="794" y="65"  class="d-t-sm">766</text>
+
+          <rect x="602" y="94"  width="180" height="44" rx="2" class="d-box"/>
+          <text x="692" y="121" class="d-t" text-anchor="middle">wm.rs</text>
+          <text x="794" y="121" class="d-t-sm">2 152</text>
+
+          <rect x="602" y="150" width="180" height="44" rx="2" class="d-box"/>
+          <text x="692" y="177" class="d-t" text-anchor="middle">core.rs</text>
+          <text x="794" y="177" class="d-t-sm">1 127</text>
+
+          <rect x="602" y="206" width="180" height="44" rx="2" class="d-box"/>
+          <text x="692" y="233" class="d-t" text-anchor="middle">bar.rs</text>
+          <text x="794" y="233" class="d-t-sm">1 158</text>
+
+          <!-- drw.c + util.c -->
+          <rect x="24" y="200" width="196" height="46" rx="2" class="d-box"/>
+          <text x="122" y="220" class="d-t" text-anchor="middle">drw.c + util.c</text>
+          <text x="122" y="238" class="d-t-sm" text-anchor="middle">dibujo · fuentes Xft</text>
+          <path d="M 220 223 C 400 223 420 284 600 284" class="d-line" marker-end="url(#a3)"/>
+          <rect x="602" y="262" width="180" height="44" rx="2" class="d-box"/>
+          <text x="692" y="289" class="d-t" text-anchor="middle">drw.rs</text>
+          <text x="794" y="289" class="d-t-sm">896</text>
+
+          <!-- parches de layout -->
+          <rect x="24" y="262" width="196" height="60" rx="2" class="d-box"/>
+          <text x="122" y="282" class="d-t" text-anchor="middle">vanitygaps.c</text>
+          <text x="122" y="298" class="d-t-sm" text-anchor="middle">movestack.c</text>
+          <text x="122" y="314" class="d-t-sm" text-anchor="middle">shiftview.c</text>
+          <path d="M 220 292 C 400 292 420 340 600 340" class="d-line" marker-end="url(#a3)"/>
+          <rect x="602" y="318" width="180" height="44" rx="2" class="d-box"/>
+          <text x="692" y="345" class="d-t" text-anchor="middle">layouts.rs</text>
+          <text x="794" y="345" class="d-t-sm">1 485</text>
+
+          <!-- config -->
+          <rect x="24" y="338" width="196" height="46" rx="2" class="d-box"/>
+          <text x="122" y="358" class="d-t" text-anchor="middle">config.h</text>
+          <text x="122" y="376" class="d-t-sm" text-anchor="middle">+ themes/onedark.h</text>
+          <path d="M 220 361 C 400 361 420 396 600 396" class="d-line" marker-end="url(#a3)"/>
+          <rect x="602" y="374" width="180" height="44" rx="2" class="d-box"/>
+          <text x="692" y="401" class="d-t" text-anchor="middle">config.rs</text>
+          <text x="794" y="401" class="d-t-sm">474</text>
+
+          <!-- imlib2: sin contraparte -->
+          <rect x="24" y="400" width="196" height="46" rx="2" class="d-box-s"/>
+          <text x="122" y="420" class="d-t-sm" text-anchor="middle">sin contraparte en C</text>
+          <text x="122" y="437" class="d-t-sm" text-anchor="middle">(el enlazado -lImlib2)</text>
+          <path d="M 220 423 C 400 423 420 452 600 452" class="d-line" marker-end="url(#a3)"/>
+          <rect x="602" y="430" width="180" height="44" rx="2" class="d-box"/>
+          <text x="692" y="457" class="d-t" text-anchor="middle">imlib2.rs</text>
+          <text x="794" y="457" class="d-t-sm">97</text>
+
+          <!-- state.rs: distinto en especie -->
+          <rect x="838" y="38" width="138" height="436" rx="2" class="d-box-a"/>
+          <text x="907" y="64"  class="d-t-b" text-anchor="middle">state.rs</text>
+          <text x="907" y="82"  class="d-t-sm" text-anchor="middle">504</text>
+          <line x1="854" y1="94" x2="960" y2="94" class="d-line-a"/>
+          <text x="907" y="118" class="d-t-sm" text-anchor="middle">dpy · root · drw</text>
+          <text x="907" y="134" class="d-t-sm" text-anchor="middle">mons · selmon</text>
+          <text x="907" y="150" class="d-t-sm" text-anchor="middle">handler[]</text>
+          <text x="907" y="166" class="d-t-sm" text-anchor="middle">scheme · cursor</text>
+          <text x="907" y="182" class="d-t-sm" text-anchor="middle">running</text>
+          <text x="907" y="212" class="d-t-a" text-anchor="middle">static mut</text>
+          <text x="907" y="242" class="d-t-sm" text-anchor="middle">Client · Monitor</text>
+          <text x="907" y="258" class="d-t-sm" text-anchor="middle">Pertag · Layout</text>
+          <text x="907" y="288" class="d-t-sm" text-anchor="middle">ISVISIBLE()</text>
+          <text x="907" y="304" class="d-t-sm" text-anchor="middle">WIDTH() TEXTW()</text>
+          <text x="907" y="320" class="d-t-sm" text-anchor="middle">TAGMASK()</text>
+          <text x="907" y="352" class="d-t-sm" text-anchor="middle">los demás módulos</text>
+          <text x="907" y="368" class="d-t-sm" text-anchor="middle">lo leen y lo escriben</text>
+          <text x="907" y="398" class="d-t-a" text-anchor="middle">no es «los tipos»:</text>
+          <text x="907" y="414" class="d-t-a" text-anchor="middle">es el estado del</text>
+          <text x="907" y="430" class="d-t-a" text-anchor="middle">programa entero</text>
+
+          <!-- flechas de todos los módulos hacia state.rs -->
+          <line x1="782" y1="60"  x2="834" y2="60"  class="d-line-a" marker-end="url(#a3a)"/>
+          <line x1="782" y1="116" x2="834" y2="116" class="d-line-a" marker-end="url(#a3a)"/>
+          <line x1="782" y1="172" x2="834" y2="172" class="d-line-a" marker-end="url(#a3a)"/>
+          <line x1="782" y1="228" x2="834" y2="228" class="d-line-a" marker-end="url(#a3a)"/>
+          <line x1="782" y1="284" x2="834" y2="284" class="d-line-a" marker-end="url(#a3a)"/>
+          <line x1="782" y1="340" x2="834" y2="340" class="d-line-a" marker-end="url(#a3a)"/>
+          <line x1="782" y1="396" x2="834" y2="396" class="d-line-a" marker-end="url(#a3a)"/>
+        </svg>
+      </div>
+      <figcaption>
+        Los números son líneas de código reales. El reparto no sigue capas: sigue las
+        responsabilidades que ya estaban implícitas dentro de <code>dwm.c</code>. Lo único que
+        no existe en el original es <code>imlib2.rs</code>, declaraciones <code>extern "C"</code>
+        escritas a mano porque ningún crate de Rust cubría Imlib2 — el C se limitaba a enlazar
+        <code>-lImlib2</code>.
+      </figcaption>
+    </figure>
+
+    <div class="tbl-scroll">
+      <table>
+        <thead>
+          <tr><th>Módulo</th><th>Líneas</th><th>Responsabilidad</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="m">wm.rs</td><td class="n">2 152</td><td>ciclo de vida de clientes, foco, ratón, tags</td></tr>
+          <tr><td class="m">layouts.rs</td><td class="n">1 485</td><td>los 13 layouts y los gaps</td></tr>
+          <tr><td class="m">bar.rs</td><td class="n">1 158</td><td>barra, pestañas, systray, previsualizaciones</td></tr>
+          <tr><td class="m">core.rs</td><td class="n">1 127</td><td>arranque, bucle, monitores, EWMH</td></tr>
+          <tr><td class="m">drw.rs</td><td class="n">896</td><td>dibujo, Xft, FFI de fontconfig a mano</td></tr>
+          <tr><td class="m">events.rs</td><td class="n">766</td><td>los 15 manejadores y el despacho</td></tr>
+          <tr><td class="m">state.rs</td><td class="n">504</td><td>globals, tipos y macros como fns inline</td></tr>
+          <tr><td class="m">config.rs</td><td class="n">474</td><td>toda la configuración de compilación</td></tr>
+          <tr><td class="m">imlib2.rs</td><td class="n">97</td><td>FFI de Imlib2 escrito a mano</td></tr>
+          <tr><td class="m">main.rs</td><td class="n">20</td><td>declaraciones de módulo y allows del crate</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= 4. el oráculo ================= -->
+  <section>
+    <p class="sect-label">04 · Verificación</p>
+    <h2>El binario en C es un oráculo ejecutable</h2>
+    <div class="prose">
+      <p>
+        Un port espejo tiene una ventaja que una reescritura no tiene: el original sigue
+        ejecutándose. Cualquier duda de comportamiento se resuelve pasando ambos binarios por
+        la misma sesión guionizada en dos servidores X anidados y comparando cada fotograma.
+      </p>
+      <p>
+        El paso que hace válida la comparación es el menos obvio: ejecutar el binario en C
+        <em>contra sí mismo</em> primero. Dio 0 diferencias en los 19 fotogramas, lo que
+        demuestra que el banco de pruebas es determinista. Sin esa línea base, una diferencia
+        pequeña no significa nada.
+      </p>
+    </div>
+
+    <figure>
+      <div class="svg-scroll">
+        <svg viewBox="0 0 1000 372" role="img"
+             aria-label="Diagrama del banco de pruebas. Una única secuencia de teclas de xdotool y un texto de estado fijo se envían a dos servidores Xephyr anidados: en el display 8 corre el binario en C y en el display 9 el port en Rust, cada uno con tres clientes idénticos. Se capturan diecinueve fotogramas de cada uno y se comparan con compare metric AE. Resultado: diecinueve de diecinueve con cero píxeles de diferencia. La línea base, el binario en C contra sí mismo, da cero de diecinueve, lo que prueba que el banco es determinista.">
+          <defs>
+            <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+            </marker>
+          </defs>
+
+          <!-- entrada única -->
+          <rect x="24" y="126" width="164" height="88" rx="2" class="d-box"/>
+          <text x="106" y="150" class="d-t-b" text-anchor="middle">una sola</text>
+          <text x="106" y="168" class="d-t-b" text-anchor="middle">entrada</text>
+          <line x1="40" y1="180" x2="172" y2="180" class="d-line"/>
+          <text x="106" y="196" class="d-t-sm" text-anchor="middle">19 pasos de xdotool</text>
+          <text x="106" y="210" class="d-t-sm" text-anchor="middle">estado fijo · 3 clientes</text>
+
+          <!-- fan-out a dos sesiones -->
+          <path d="M 188 160 C 250 160 250 84 312 84"   class="d-line" marker-end="url(#a4)"/>
+          <path d="M 188 200 C 250 200 250 256 312 256" class="d-line" marker-end="url(#a4)"/>
+
+          <!-- sesión C -->
+          <rect x="314" y="42" width="248" height="84" rx="2" class="d-box"/>
+          <text x="438" y="66"  class="d-t-b" text-anchor="middle">Xephyr :8</text>
+          <text x="438" y="86"  class="d-t" text-anchor="middle">./dwm  ·  el original en C</text>
+          <text x="438" y="108" class="d-t-sm" text-anchor="middle">referencia</text>
+
+          <!-- sesión Rust -->
+          <rect x="314" y="214" width="248" height="84" rx="2" class="d-box-a"/>
+          <text x="438" y="238" class="d-t-b" text-anchor="middle">Xephyr :9</text>
+          <text x="438" y="258" class="d-t-a" text-anchor="middle">chadwm-rs  ·  el port</text>
+          <text x="438" y="280" class="d-t-sm" text-anchor="middle">perfil debug: overflow-checks</text>
+
+          <!-- capturas -->
+          <line x1="562" y1="84"  x2="616" y2="84"  class="d-line" marker-end="url(#a4)"/>
+          <line x1="562" y1="256" x2="616" y2="256" class="d-line" marker-end="url(#a4)"/>
+          <text x="589" y="76"  class="d-t-lbl" text-anchor="middle">import</text>
+          <text x="589" y="248" class="d-t-lbl" text-anchor="middle">import</text>
+
+          <rect x="618" y="56"  width="130" height="56" rx="2" class="d-box-s"/>
+          <text x="683" y="80"  class="d-t" text-anchor="middle">19 png</text>
+          <text x="683" y="98"  class="d-t-sm" text-anchor="middle">1280×800</text>
+
+          <rect x="618" y="228" width="130" height="56" rx="2" class="d-box-s"/>
+          <text x="683" y="252" class="d-t" text-anchor="middle">19 png</text>
+          <text x="683" y="270" class="d-t-sm" text-anchor="middle">1280×800</text>
+
+          <!-- comparación -->
+          <path d="M 748 84  C 790 84  790 150 812 150"  class="d-line" marker-end="url(#a4)"/>
+          <path d="M 748 256 C 790 256 790 190 812 190"  class="d-line" marker-end="url(#a4)"/>
+
+          <rect x="814" y="122" width="162" height="96" rx="2" class="d-box"/>
+          <text x="895" y="146" class="d-t-b" text-anchor="middle">compare</text>
+          <text x="895" y="164" class="d-t-sm" text-anchor="middle">-metric AE</text>
+          <line x1="830" y1="176" x2="960" y2="176" class="d-line"/>
+          <text x="895" y="196" class="d-t-ok" text-anchor="middle">19 / 19</text>
+          <text x="895" y="212" class="d-t-sm" text-anchor="middle">0 px de diferencia</text>
+
+          <!-- línea base -->
+          <line x1="24" y1="322" x2="976" y2="322" class="d-line-ok"/>
+          <text x="24" y="344" class="d-t-ok">Línea base imprescindible: el mismo C contra sí mismo en dos sesiones → 0 / 19.</text>
+          <text x="24" y="362" class="d-t-sm">El banco es determinista, así que una única diferencia es una divergencia real y no ruido de temporización.</text>
+        </svg>
+      </div>
+      <figcaption>
+        La primera pasada dio 18/19. El fotograma discrepante —281 píxeles en los botones de
+        la barra de pestañas— resultó ser un bug de verdad, no ruido, precisamente porque la
+        línea base era 0.
+      </figcaption>
+    </figure>
+
+    <div class="callout bug">
+      <span class="tag">El bug que encontró</span>
+      <p>
+        En <code>drw_text</code>, el C calcula
+        <code>ty = y + (h - usedfont-&gt;h) / 2 + ascent</code>. Como <code>h</code> y
+        <code>usedfont-&gt;h</code> son <code>unsigned int</code>, las conversiones aritméticas
+        usuales de C promueven también <code>y</code> y <code>ascent</code>: la expresión
+        entera se evalúa sin signo y solo el guardado final en <code>int ty</code> desborda.
+        La traducción la tenía con signo.
+      </p>
+      <p>
+        Y no es un caso raro. <code>drawtab</code> pasa <code>h = th - vertpadbar</code>, que
+        ya vale ~2³² cuando la barra de pestañas está oculta — así que el C original lleva años
+        apoyándose en desbordamiento de entero con signo, que es comportamiento indefinido, en
+        <strong>cada redibujado de la barra</strong>. Se libra solo porque esa ventana tiene
+        altura cero.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= 5. reglas ================= -->
+  <section>
+    <p class="sect-label">05 · Reglas del espejo</p>
+    <h2>Lo que no se puede «mejorar»</h2>
+    <div class="prose">
+      <p>
+        Un port espejo se juzga por fidelidad, no por elegancia. Estas cuatro decisiones
+        parecen deuda técnica y son requisitos:
+      </p>
+    </div>
+    <ul class="plain">
+      <li>
+        <strong>Aritmética envolvente.</strong> El perfil dev mantiene
+        <code>overflow-checks</code>, así que una operación <code>c_uint</code> verificada
+        <em>aborta el proceso</em> donde el <code>unsigned int</code> de C envuelve en silencio.
+        Para un window manager, abortar significa cerrar la sesión. Todo lo portado usa
+        <code>wrapping_add</code> / <code>wrapping_sub</code>.
+      </li>
+      <li>
+        <strong>Los booleanos siguen siendo <code>c_int</code>.</strong> El C usa <code>int</code>
+        como booleano y compara contra cero en sitios donde el valor también se usa como número.
+      </li>
+      <li>
+        <strong>Nombres en C, verbatim.</strong> Los <code>allow</code> a nivel de crate silencian
+        <code>non_snake_case</code> para que un <code>diff</code> contra el original siga siendo
+        legible.
+      </li>
+      <li>
+        <strong>La fila centinela.</strong> <code>config::layouts</code> termina en
+        <code>{ null(), None }</code>, porque <code>cyclelayout</code> y el indexado
+        <code>LENGTH(layouts)-2</code> dependen de ella.
+      </li>
+    </ul>
+
+    <div class="callout">
+      <span class="tag">Alcance honesto</span>
+      <p>
+        19 de 19 fotogramas idénticos, en dev y en release, cubren layouts, gaps, foco, zoom,
+        tags, barra, flotante, pantalla completa, el markup de estado y un cliente transient.
+        <strong>No</strong> cubren multi-monitor, systray con una bandeja real, ni las
+        previsualizaciones de tags. «Renderiza idéntico en 19 estados probados» no es
+        «listo para producción».
+      </p>
+    </div>
+  </section>
+
+  <footer class="end">
+    Cifras verificadas contra el repositorio · 8 679 líneas de Rust en 10 módulos ·
+    5 678 líneas de C portadas · dwm 6.5 · paleta del propio proyecto (themes/onedark.h)
+  </footer>
+
+</div>
+</body>
+</html>
