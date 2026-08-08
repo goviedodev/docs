@@ -75,7 +75,7 @@ Ver `LEARNINGS.md` en la raíz del proyecto — contiene patrones descubiertos e
 ```
 ├── AI
 │   ├── Agent Zero, Agents Docker, Aider, Fabric
-│   ├── Herramientas, Llama3 RAG, n8n
+│   ├── Herramientas, Llama3 RAG
 │   └── Podcast AI, Canvas
 ├── Linux
 │   ├── DWM → Configuración, chadwm, Picom, Crash Youtube
@@ -118,7 +118,6 @@ Documentación de los agentes y herramientas de inteligencia artificial configur
 - [Agent Zero](#agent-zero)
 - [Aider](#aider)
 - [Fabric](#fabric)
-- [n8n](#n8n)
 - [Ollama](#ollama)
 - [Herramientas](#herramientas)
   - [Tellevo Canvas](#tellevo-canvas)
@@ -176,79 +175,6 @@ Aplicación de consola basada en patrones para inteligencia artificial.
 
 - [Explicación de Fabric por NetworkChuck](https://www.youtube.com/watch?v=UbDyjIIGaxQ&t=303s)
 - [Uso de Fabric por Pelao Nerd](https://www.youtube.com/watch?v=mZQDPPDPyT4&ab_channel=PeladoNerd)
-
----
-
-## n8n
-
-Plataforma de automatización de flujos de trabajo con IA.
-
-### Configuración
-
-- **URL**: localhost:5678
-- **Usuario**: goviedo.sevenit@gmail.com
-
-### Componentes
-
-#### Escenarios
-
-Se componen de:
-- Input
-- Tarea
-- Output
-
-#### Triggers
-
-Inician los escenarios:
-
-- **On App Event**: Cuando algo sucede en una aplicación externa
-- **On a Schedule**: Cada X tiempo se inicia una acción
-
-#### Acciones
-
-- Genera acciones dentro de herramientas
-- Subir datos a Excel/Google
-- Generar Texto con IA
-- Enviar un correo
-
-#### Condiciones
-
-- Si pasa X haz Y
-- Espera que ocurra Z
-- Filtra según condición
-
-### Integraciones
-
-#### OpenAI API Key
-
-```
-***CREDENCIAL-REMOVIDA***
-```
-
-#### Ollama
-
-Docker para AMD GPU:
-
-```bash
-docker run -d --device /dev/kfd --device /dev/dri -v ollama:/root/.ollama -p 11434:11434 --name ollama ollama/ollama:rocm
-```
-
-Ejecutar con un modelo:
-
-```bash
-docker exec -it ollama ollama run llama3
-```
-
-#### Supabase
-
-- **URL**: https://cqgxxwdgejwghfmwewit.supabase.co
-- **API Key**: ***CREDENCIAL-REMOVIDA***
-
-### Links
-
-- [Tutorial Completo 2024](https://www.youtube.com/watch?v=zoWgOUQQLuk&t=30s&ab_channel=NicoCMW)
-- [Sistema Multiagente](https://www.youtube.com/watch?v=UgI6GWTfhZQ&ab_channel=FranciscoCadile%7CInteligenciaArtificial)
-- [Tutorial Paso a Paso](https://www.youtube.com/watch?v=CRqvumWx2as&ab_channel=AxelRivero%7CChatbotsIA%26Automatizaciones)
 
 ---
 
