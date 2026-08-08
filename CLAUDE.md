@@ -73,7 +73,11 @@ Detalles que importan al tocarlo:
 
 **Configuración en Cloudflare** (una sola vez, no vive en el repo):
 
+> ⚠️ **La cuenta importa y no es la obvia.** Todo lo de Cloudflare de este proyecto va en **`goviedo.sevenit@gmail.com`**. Ojo con `gonzalo.oviedo.dev@gmail.com`, que es el correo de contacto público del sitio (`astro.config.mjs`) y suele ser el que queda autenticado en `wrangler`. Crear el namespace en la cuenta equivocada **no da error**: se crea igual, y después el binding simplemente no aparece en el proyecto de Pages. Verificar siempre antes:
+
 ```bash
+npx wrangler whoami          # debe decir goviedo.sevenit@gmail.com
+npx wrangler logout && npx wrangler login   # si no, cambiar de cuenta
 npx wrangler kv namespace create HITS
 ```
 
