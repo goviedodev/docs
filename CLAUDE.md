@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **Antes de empezar, leer [`PENDIENTES.md`](PENDIENTES.md).** Hay un bloqueante activo: Cloudflare Pages quedó conectado al repo viejo, así que los push **no despliegan**.
+> **Antes de empezar, leer [`PENDIENTES.md`](PENDIENTES.md).** Sin bloqueantes activos: Cloudflare Pages ya está reconectado a `goviedodev/docs` y cada push a `main` despliega.
 
 ## Qué es este repo
 

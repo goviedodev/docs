@@ -1,41 +1,22 @@
 # Pendientes — retomar desde acá
 
-Estado al **2026-08-08**. Todo lo marcado como hecho está verificado contra producción o contra GitHub.
+Estado al **2026-08-20**. Todo lo marcado como hecho está verificado contra producción o contra GitHub.
 
 ---
 
-## ⛔ Bloqueante: el sitio ya no se despliega solo
+## ✅ Resuelto: Pages reconectado al repo nuevo
 
-**Cloudflare Pages sigue conectado a `goviedo/docs`, pero el repo ahora es `goviedodev/docs`.**
-Los push nuevos **no despliegan nada y no dan error visible**. Producción quedó congelada en el commit `41fa8f8` (equivalente al actual `966a068`), que ya incluye el sitio completo y sin credenciales — o sea que lo publicado está bien, simplemente no se va a actualizar.
+**Resuelto el 2026-08-20.** Cloudflare Pages estaba conectado a `goviedo/docs` mientras el repo pasó a ser `goviedodev/docs`, así que los push no desplegaban nada ni daban error. Se desconectó el repo viejo y se reconectó autorizando la cuenta de GitHub `goviedodev` dentro de la misma cuenta de Cloudflare (`goviedo.sevenit@gmail.com`).
 
-Cloudflare no deja cambiar el repo de origen de un proyecto existente. Hay que reconectar:
+Verificado contra producción tras un deploy forzado (`011369c`):
 
-- [ ] *Pages → **docs** → Settings → Builds & deployments → Git repository → **Disconnect***
-- [ ] *Connect to Git* → autorizar la cuenta **`goviedodev`** → elegir `goviedodev/docs`
-- [ ] Confirmar: rama `main` · build `npm run build` · directorio de salida `dist`
-- [ ] **Revisar que sobrevivan los dos ajustes que no viven en el repo:**
-  - *Settings → Functions → KV namespace bindings* → `HITS` = `b532889d38d646bb911eeed742ae532d`
-  - *Custom domains* → `goviedo.sevenit.cl`
+- [x] Push a `main` dispara build y actualiza producción
+- [x] `curl https://goviedo.sevenit.cl/api/hits` → `{"count":8}` — el binding KV `HITS` sobrevivió a la reconexión
+- [x] `POST` con `Origin: https://evil.com` → `403`
+- [x] `curl .../ai/n8n/ | grep -cE 'sk-proj-|eyJhbGciOi'` → `0`
+- [x] Custom domain `goviedo.sevenit.cl` sigue activo
 
-> El binding de KV es el punto frágil. Si se pierde, `/api/hits` responde 503, el bloque de visitas desaparece de la portada **en silencio** y el sitio se ve normal. No hay alerta.
-
-### Verificación después de reconectar
-
-```bash
-# 1. forzar un deploy
-git commit --allow-empty -m "chore: verificar reconexion de Pages" && git push
-
-# 2. contador vivo (503 = binding perdido)
-curl -s https://goviedo.sevenit.cl/api/hits          # espera {"count":N}
-
-# 3. filtro de origen del POST
-curl -s -o /dev/null -w '%{http_code}\n' -X POST \
-  -H 'Origin: https://evil.com' https://goviedo.sevenit.cl/api/hits   # espera 403
-
-# 4. sin credenciales en lo publicado
-curl -s https://goviedo.sevenit.cl/ai/n8n/ | grep -cE 'sk-proj-|eyJhbGciOi'   # espera 0
-```
+> Recordatorio para futuras reconexiones: la GitHub App se instala del lado de GitHub usando la sesión abierta en el navegador. Hay que estar logueado como `goviedodev` (ventana privada) o se reinstala sobre la cuenta equivocada.
 
 ---
 
