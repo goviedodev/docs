@@ -103,6 +103,7 @@ export default defineConfig({
             { label: 'Canvas Image Sync', link: '/linux/proyectos/canvas-image-sync/' },
             { label: 'Window Managers', link: '/linux/window-managers/' },
             { label: 'Arquitectura de chadwm-rs', link: '/linux/chadwm-rs/', badge: { text: 'Nuevo', variant: 'success' } },
+            { label: 'Diagnóstico NVMe en X99', link: '/linux/hardware-nvme-x99/', badge: { text: 'Nuevo', variant: 'success' } },
             { label: 'Picom', link: '/linux/dwm/picom/' },
             { label: 'Crash Youtube en DWM', link: '/linux/dwm/glitch_youtube_error/' },
             { label: 'Snippets & Tips', link: '/linux/snippets/' },
