@@ -94,6 +94,7 @@ export default defineConfig({
             { label: 'Auditoría de Despliegue e IA', link: '/ai/auditoria-despliegue-ia/', badge: { text: 'Nuevo', variant: 'success' } },
             { label: 'SERNAC Reclamo Skill', link: '/ai/sernac-skill/', badge: { text: 'Nuevo', variant: 'success' } },
             { label: 'Tellevo Canvas', link: '/ai/tellevo-canvas/' },
+            { label: 'Ley de Datos Personales (RAG)', link: '/ai/ley-datos-personales/', badge: { text: 'Nuevo', variant: 'success' } },
           ],
         },
         {
